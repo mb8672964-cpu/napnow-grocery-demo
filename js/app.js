@@ -58,8 +58,6 @@
   // DOM References
   const el = {
     headerLogo: document.getElementById('headerLogo'),
-    footerLogo: document.getElementById('footerLogo'),
-    secretAdminTrigger: document.getElementById('secretAdminTrigger'),
     headerLocationText: document.getElementById('headerLocationText'),
     locationTrigger: document.getElementById('locationTrigger'),
     headerLiveGpsBtn: document.getElementById('headerLiveGpsBtn'),
@@ -95,10 +93,6 @@
     productGrid: document.getElementById('productGrid'),
     emptyCatalog: document.getElementById('emptyCatalog'),
     emptyResetBtn: document.getElementById('emptyResetBtn'),
-    infoRate24: document.getElementById('infoRate24'),
-    infoRate46: document.getElementById('infoRate46'),
-    infoFreeMin: document.getElementById('infoFreeMin'),
-    infoWaLink: document.getElementById('infoWaLink'),
     mobileCartBar: document.getElementById('mobileCartBar'),
     mobileCartCount: document.getElementById('mobileCartCount'),
     mobileCartTotal: document.getElementById('mobileCartTotal'),
@@ -513,11 +507,6 @@
   function renderProgressAndHeader(totals) {
     el.headerLocationText.textContent = state.selectedLandmark;
     el.myOrdersCount.textContent = state.orders.length;
-    el.infoRate24.textContent = S.formatINR(state.settings.fee24);
-    el.infoRate46.textContent = S.formatINR(state.settings.fee46);
-    el.infoFreeMin.textContent = state.settings.freeDeliveryThreshold;
-    el.infoWaLink.href = 'https://wa.me/' + state.settings.whatsappNumber;
-    el.infoWaLink.textContent = '💬 Order WhatsApp: +' + state.settings.whatsappNumber;
 
     if (totals.itemCount === 0) {
       el.headerCartSummary.textContent = 'Cart';
@@ -1167,10 +1156,8 @@
     renderAllInteractive();
   }
 
-  let secretDotTaps = 0;
-  let secretDotTimer = null;
-  let footerLogoTaps = 0;
-  let footerLogoTimer = null;
+  let headerLogoTaps = 0;
+  let headerLogoTimer = null;
 
   function bindEvents() {
     document.addEventListener('click', function (e) {
@@ -1494,23 +1481,14 @@
       showToast('Ready for your next NapNow order!');
     });
 
-    // Hidden Admin Triggers (3-tap v1.0, 5-tap footer logo, Ctrl+Shift+A, #admin URL hash)
-    el.secretAdminTrigger.addEventListener('click', function () {
-      secretDotTaps += 1;
-      clearTimeout(secretDotTimer);
-      secretDotTimer = setTimeout(function () { secretDotTaps = 0; }, 2200);
-      if (secretDotTaps >= 3) {
-        secretDotTaps = 0;
-        openAdminGate();
-      }
-    });
-
-    el.footerLogo.addEventListener('click', function () {
-      footerLogoTaps += 1;
-      clearTimeout(footerLogoTimer);
-      footerLogoTimer = setTimeout(function () { footerLogoTaps = 0; }, 2500);
-      if (footerLogoTaps >= 5) {
-        footerLogoTaps = 0;
+    // Hidden Admin Triggers (5-tap header logo, Ctrl+Shift+A, #admin URL hash)
+    el.headerLogo.addEventListener('click', function (e) {
+      headerLogoTaps += 1;
+      clearTimeout(headerLogoTimer);
+      headerLogoTimer = setTimeout(function () { headerLogoTaps = 0; }, 2500);
+      if (headerLogoTaps >= 5) {
+        e.preventDefault();
+        headerLogoTaps = 0;
         openAdminGate();
       }
     });
@@ -1661,7 +1639,6 @@
 
   function init() {
     el.headerLogo.innerHTML = ICONS.NAPNOW_LOGO_SVG;
-    el.footerLogo.innerHTML = ICONS.NAPNOW_LOGO_SVG;
     updateStoreStatus();
     populateFormFromState();
     renderAllInteractive();
