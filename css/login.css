@@ -24,11 +24,11 @@ body.fk-login-body {
   text-size-adjust: 100%;
 }
 
-/* Keep invisible reCAPTCHA badge unobtrusive & off mobile buttons */
+/* Keep invisible reCAPTCHA badge unobtrusive without breaking challenge execution */
 .grecaptcha-badge {
-  visibility: hidden !important;
-  opacity: 0 !important;
+  opacity: 0.01 !important;
   pointer-events: none !important;
+  z-index: -1 !important;
 }
 
 .fk-auth-topbar {

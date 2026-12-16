@@ -15,6 +15,7 @@
   let initPromise = null;
   let authInst = null;
   let dbInst = null;
+  let redirectUserResult = null;
   let recaptchaVerifier = null;
   let pendingConfirmation = null;
   let recaptchaCounter = 0;
@@ -33,36 +34,45 @@
     );
   }
 
-  function formatAuthError(err) {
+  function wrapAuthError(err) {
     const code = (err && err.code) || '';
+    const host = (global.location && global.location.hostname) || 'current domain';
+    let msg = (err && err.message) || 'Firebase authentication failed.';
+
     if (code === 'auth/unauthorized-domain') {
-      return 'Add "mb8672964-cpu.github.io" to Firebase Console -> Authentication -> Settings -> Authorized domains.';
+      msg = 'Domain "' + host + '" is not allowed in Firebase Console -> Authentication -> Settings -> Authorized domains.';
+    } else if (code === 'auth/operation-not-allowed') {
+      msg = 'This provider is disabled in Firebase Console -> Authentication -> Sign-in method (project napnow-c79fd).';
+    } else if (code === 'auth/billing-not-enabled') {
+      msg = 'Real SMS OTP requires Firebase Blaze (Pay-as-you-go) plan. For free testing on Spark plan, add a Test Phone Number inside Phone Sign-in settings.';
+    } else if (code === 'auth/invalid-app-credential' || code === 'auth/captcha-check-failed') {
+      msg = 'reCAPTCHA check failed (' + code + '). Reload page and verify "' + host + '" is in Authorized domains.';
+    } else if (code === 'auth/too-many-requests') {
+      msg = 'Too many OTP attempts from this device/number. Wait a few minutes or test with a Firebase Test Phone Number.';
+    } else if (code === 'auth/invalid-phone-number') {
+      msg = 'Invalid phone format. Check the 10-digit Indian mobile number (+91).';
+    } else if (code === 'auth/invalid-verification-code') {
+      msg = 'Incorrect OTP code. Please check the SMS and try again.';
+    } else if (code === 'auth/code-expired') {
+      msg = 'OTP expired. Tap Resend code.';
+    } else if (code === 'auth/email-already-in-use') {
+      msg = 'This email already has an account. Switch to "Sign In".';
+    } else if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') {
+      msg = 'Incorrect email or password.';
+    } else if (code === 'auth/weak-password') {
+      msg = 'Password should be at least 6 characters.';
+    } else if (code === 'auth/popup-blocked') {
+      msg = 'Browser blocked the Google Sign-In popup. Allow popups in browser settings and try again.';
+    } else if (code === 'auth/popup-closed-by-user') {
+      msg = 'Google Sign-In popup was closed before finishing.';
+    } else if (code === 'auth/network-request-failed') {
+      msg = 'Network error connecting to Firebase. Check mobile data/Wi-Fi and retry.';
     }
-    if (code === 'auth/operation-not-allowed') {
-      return 'Enable this sign-in method in Firebase Console -> Authentication -> Sign-in method.';
-    }
-    if (code === 'auth/billing-not-enabled') {
-      return 'Live SMS OTP requires Firebase Blaze plan (or add a test number in Firebase Phone Auth).';
-    }
-    if (code === 'auth/invalid-verification-code') {
-      return 'Incorrect OTP code. Please check the SMS and try again.';
-    }
-    if (code === 'auth/code-expired') {
-      return 'OTP expired. Tap Resend Verification Code.';
-    }
-    if (code === 'auth/email-already-in-use') {
-      return 'This email already has an account. Switch to "Existing User Sign In".';
-    }
-    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') {
-      return 'Incorrect email or password.';
-    }
-    if (code === 'auth/weak-password') {
-      return 'Password should be at least 6 characters.';
-    }
-    if (code === 'auth/popup-closed-by-user') {
-      return 'Google Sign-In popup was closed before completing login.';
-    }
-    return (err && err.message) || 'Firebase authentication failed.';
+
+    const wrapped = new Error(msg);
+    wrapped.code = code;
+    wrapped.rawMessage = (err && err.message) || '';
+    return wrapped;
   }
 
   function loadScript(src) {
@@ -95,6 +105,9 @@
     if (!isConfigured()) {
       return Promise.resolve({ ready: false, mode: 'demo' });
     }
+    if (authInst && dbInst) {
+      return Promise.resolve({ ready: true, mode: 'firebase', auth: authInst, db: dbInst, redirectUser: redirectUserResult });
+    }
     if (initPromise) return initPromise;
 
     initPromise = SCRIPT_URLS.reduce(function (chain, url) {
@@ -108,8 +121,9 @@
       authInst = fb.auth();
       dbInst = fb.firestore();
       authInst.useDeviceLanguage();
-      return authInst.getRedirectResult().catch(function () { return null; }).then(function () {
-        return { ready: true, mode: 'firebase', auth: authInst, db: dbInst };
+      return authInst.getRedirectResult().catch(function () { return null; }).then(function (res) {
+        redirectUserResult = res && res.user ? res.user : null;
+        return { ready: true, mode: 'firebase', auth: authInst, db: dbInst, redirectUser: redirectUserResult };
       });
     });
 
@@ -159,7 +173,7 @@
       pendingConfirmation = confirmationResult;
       return { sent: true };
     }).catch(function (err) {
-      throw new Error(formatAuthError(err));
+      throw wrapAuthError(err);
     });
   }
 
@@ -171,7 +185,7 @@
       pendingConfirmation = null;
       return cred.user;
     }).catch(function (err) {
-      throw new Error(formatAuthError(err));
+      throw wrapAuthError(err);
     });
   }
 
@@ -188,7 +202,7 @@
           return cred.user;
         });
     }).catch(function (err) {
-      throw new Error(formatAuthError(err));
+      throw wrapAuthError(err);
     });
   }
 
@@ -198,7 +212,7 @@
       return ctx.auth.signInWithEmailAndPassword(String(email || '').trim(), password)
         .then(function (cred) { return cred.user; });
     }).catch(function (err) {
-      throw new Error(formatAuthError(err));
+      throw wrapAuthError(err);
     });
   }
 
@@ -207,24 +221,35 @@
       if (!ctx.ready) throw new Error('Firebase is not configured yet.');
       return ctx.auth.sendPasswordResetEmail(String(email || '').trim());
     }).catch(function (err) {
-      throw new Error(formatAuthError(err));
+      throw wrapAuthError(err);
+    });
+  }
+
+  function executeGoogleAuth(ctx) {
+    const provider = new global.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    return ctx.auth.signInWithPopup(provider).catch(function (err) {
+      if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+        return ctx.auth.signInWithRedirect(provider).then(function () { return null; });
+      }
+      throw err;
+    }).then(function (cred) {
+      return cred ? cred.user : null;
     });
   }
 
   function signInWithGoogle() {
+    // Keep synchronous user-gesture when authInst is already preloaded (critical for iOS Safari / Android Chrome popups)
+    if (authInst && dbInst && global.firebase) {
+      return executeGoogleAuth({ ready: true, auth: authInst, db: dbInst }).catch(function (err) {
+        throw wrapAuthError(err);
+      });
+    }
     return init().then(function (ctx) {
       if (!ctx.ready) throw new Error('Firebase is not configured yet.');
-      const provider = new global.firebase.auth.GoogleAuthProvider();
-      return ctx.auth.signInWithPopup(provider).catch(function (err) {
-        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
-          return ctx.auth.signInWithRedirect(provider).then(function () { return null; });
-        }
-        throw err;
-      });
-    }).then(function (cred) {
-      return cred ? cred.user : null;
+      return executeGoogleAuth(ctx);
     }).catch(function (err) {
-      throw new Error(formatAuthError(err));
+      throw wrapAuthError(err);
     });
   }
 

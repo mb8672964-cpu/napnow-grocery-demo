@@ -17,6 +17,7 @@
     mode: 'phone',
     emailMode: 'signin',
     pendingPhone: '',
+    authCompleting: false,
     resendSeconds: 0,
     resendInterval: null
   };
@@ -94,6 +95,8 @@
   }
 
   function finishSignIn(fbUser, provider, extraPhone) {
+    if (!fbUser || state.authCompleting) return Promise.resolve();
+    state.authCompleting = true;
     const uid = fbUser.uid;
     return Promise.all([
       FB.loadUserProfile(uid),
@@ -155,16 +158,26 @@
 
       showToast('Welcome ' + displayName + '!');
       window.location.replace(getRedirectTarget());
+    }).catch(function (err) {
+      state.authCompleting = false;
+      throw err;
     });
   }
 
   function handleFirebaseFailure(err, methodLabel) {
+    const code = (err && err.code) || '';
     const rawMsg = (err && err.message) || 'Authentication failed.';
-    if (rawMsg.indexOf('Sign-in method') !== -1 || rawMsg.indexOf('Authorized domains') !== -1 || rawMsg.indexOf('Blaze') !== -1) {
-      showAlert(methodLabel + ' setup needed in Firebase Console (napnow-c79fd)', rawMsg, false);
+    const detail = code ? (rawMsg + ' [' + code + ']') : rawMsg;
+
+    if (code === 'auth/billing-not-enabled') {
+      showAlert(methodLabel + ': Spark Plan SMS Limit', detail, false);
       return;
     }
-    showAlert(methodLabel + ' Error', rawMsg, false);
+    if (code === 'auth/operation-not-allowed' || code === 'auth/unauthorized-domain') {
+      showAlert(methodLabel + ' setup needed in Firebase Console (napnow-c79fd)', detail, false);
+      return;
+    }
+    showAlert(methodLabel + ' Error', detail, false);
   }
 
   function setView(viewName) {
@@ -267,13 +280,10 @@
     setupOtpCells();
 
     if (FB.isConfigured()) {
-      FB.init().then(function () {
-        FB.onAuthChange(function (fbUser) {
-          // If Google Redirect flow just returned signed-in user, complete login seamlessly
-          if (fbUser && !S.loadPersistedState().authUser) {
-            finishSignIn(fbUser, 'firebase-redirect');
-          }
-        });
+      FB.init().then(function (ctx) {
+        if (ctx && ctx.redirectUser) {
+          finishSignIn(ctx.redirectUser, 'firebase-redirect');
+        }
       });
     }
 
