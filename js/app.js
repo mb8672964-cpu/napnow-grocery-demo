@@ -35,6 +35,8 @@
     customer: persisted.customer,
     authUser: persisted.authUser || null,
     savedLocation: persisted.savedLocation || null,
+    loginTab: 'phone',
+    emailMode: 'signin',
     pendingOrderAction: null,
     loginPendingName: '',
     loginPendingPhone: '',
@@ -209,6 +211,9 @@
     myOrdersList: document.getElementById('myOrdersList'),
     customerLoginModal: document.getElementById('customerLoginModal'),
     custLoginModePill: document.getElementById('custLoginModePill'),
+    loginMethodTabs: document.getElementById('loginMethodTabs'),
+    custLoginPhonePanel: document.getElementById('custLoginPhonePanel'),
+    custLoginEmailPanel: document.getElementById('custLoginEmailPanel'),
     custLoginStep1: document.getElementById('custLoginStep1'),
     custLoginStep2: document.getElementById('custLoginStep2'),
     loginNameInput: document.getElementById('loginNameInput'),
@@ -224,6 +229,15 @@
     errLoginOtp: document.getElementById('errLoginOtp'),
     loginVerifyOtpBtn: document.getElementById('loginVerifyOtpBtn'),
     loginResendOtpBtn: document.getElementById('loginResendOtpBtn'),
+    loginEmailNameRow: document.getElementById('loginEmailNameRow'),
+    loginEmailNameInput: document.getElementById('loginEmailNameInput'),
+    loginEmailInput: document.getElementById('loginEmailInput'),
+    loginEmailPassInput: document.getElementById('loginEmailPassInput'),
+    errLoginEmailName: document.getElementById('errLoginEmailName'),
+    errLoginEmail: document.getElementById('errLoginEmail'),
+    errLoginEmailPass: document.getElementById('errLoginEmailPass'),
+    loginEmailSubmitBtn: document.getElementById('loginEmailSubmitBtn'),
+    loginForgotPassBtn: document.getElementById('loginForgotPassBtn'),
 
     // Order Confirmation & Printable Sheet Modal
     orderModal: document.getElementById('orderModal'),
@@ -666,7 +680,7 @@
   }
 
   function isCustomerLoggedIn() {
-    return Boolean(state.authUser && S.isValidIndianMobile(state.authUser.phone));
+    return Boolean(state.authUser && (S.isValidIndianMobile(state.authUser.phone) || state.authUser.email));
   }
 
   function renderProgressAndHeader(totals) {
@@ -893,13 +907,17 @@
       return;
     }
 
+    const cleanPhone = S.isValidIndianMobile(state.authUser.phone)
+      ? '+91 ' + S.normalizeIndianPhone(state.authUser.phone)
+      : '';
+    const subParts = [cleanPhone, state.authUser.email].filter(Boolean).join(' • ');
+
     el.accountProfileCard.innerHTML =
       '<div class="fk-acc-verified">' +
         '<div>' +
           '<span class="fk-perm-badge">✓ Verified Account</span>' +
           '<strong>' + S.escapeHtml(state.authUser.name) + '</strong>' +
-          '<p>+91 ' + S.escapeHtml(S.normalizeIndianPhone(state.authUser.phone)) +
-          (state.authUser.email ? ' • ' + S.escapeHtml(state.authUser.email) : '') + '</p>' +
+          '<p>' + S.escapeHtml(subParts || 'Signed in') + '</p>' +
         '</div>' +
         '<button type="button" class="btn btn-outline-dark btn-sm" id="accountLogoutBtn">Logout</button>' +
       '</div>' +
@@ -935,7 +953,9 @@
       if (isCustomerLoggedIn()) {
         el.checkoutAccountBar.hidden = false;
         el.checkoutAuthUserName.textContent = '✓ ' + state.authUser.name;
-        el.checkoutAuthUserPhone.textContent = '+91 ' + S.normalizeIndianPhone(state.authUser.phone);
+        el.checkoutAuthUserPhone.textContent = S.isValidIndianMobile(state.authUser.phone)
+          ? '+91 ' + S.normalizeIndianPhone(state.authUser.phone)
+          : (state.authUser.email || 'Verified');
       } else {
         el.checkoutAccountBar.hidden = true;
       }
@@ -1083,6 +1103,13 @@
       state.customer.address = address;
       state.customer.slot = el.custSlot.value;
       state.selectedLandmark = el.custLandmark.value;
+      if (state.authUser) {
+        state.authUser.phone = cleanPhone;
+        state.authUser.name = state.authUser.name || name;
+        if (FB.isConfigured() && state.authUser.uid) {
+          FB.saveUserProfile(state.authUser.uid, { name: state.authUser.name, phone: cleanPhone });
+        }
+      }
       if (!el.savePermLocCheck || el.savePermLocCheck.checked) {
         savePermanentLocation({
           areaLabel: (state.liveGpsInfo && state.liveGpsInfo.areaLabel) || el.custLandmark.value,
@@ -1166,7 +1193,10 @@
   }
 
   function clearLoginErrors() {
-    [el.loginNameInput, el.loginPhoneInput, el.loginOtpInput].forEach(function (inp) {
+    [
+      el.loginNameInput, el.loginPhoneInput, el.loginOtpInput,
+      el.loginEmailNameInput, el.loginEmailInput, el.loginEmailPassInput
+    ].forEach(function (inp) {
       if (inp && inp.closest('.form-row')) {
         inp.closest('.form-row').classList.remove('invalid');
       }
@@ -1174,11 +1204,47 @@
     if (el.errLoginName) el.errLoginName.textContent = '';
     if (el.errLoginPhone) el.errLoginPhone.textContent = '';
     if (el.errLoginOtp) el.errLoginOtp.textContent = '';
+    if (el.errLoginEmailName) el.errLoginEmailName.textContent = '';
+    if (el.errLoginEmail) el.errLoginEmail.textContent = '';
+    if (el.errLoginEmailPass) el.errLoginEmailPass.textContent = '';
+  }
+
+  function switchLoginTab(tab) {
+    state.loginTab = tab === 'email' ? 'email' : 'phone';
+    clearLoginErrors();
+    if (el.loginMethodTabs) {
+      Array.prototype.forEach.call(el.loginMethodTabs.querySelectorAll('.fk-login-tab'), function (b) {
+        b.classList.toggle('active', b.getAttribute('data-login-tab') === state.loginTab);
+      });
+    }
+    if (el.custLoginPhonePanel) el.custLoginPhonePanel.hidden = state.loginTab !== 'phone';
+    if (el.custLoginEmailPanel) el.custLoginEmailPanel.hidden = state.loginTab !== 'email';
+  }
+
+  function switchEmailAuthMode(mode) {
+    state.emailMode = mode === 'signup' ? 'signup' : 'signin';
+    clearLoginErrors();
+    if (el.custLoginEmailPanel) {
+      Array.prototype.forEach.call(el.custLoginEmailPanel.querySelectorAll('.fk-email-mode-btn'), function (b) {
+        b.classList.toggle('active', b.getAttribute('data-email-mode') === state.emailMode);
+      });
+    }
+    const isSignup = state.emailMode === 'signup';
+    if (el.loginEmailNameRow) el.loginEmailNameRow.hidden = !isSignup;
+    if (el.loginEmailSubmitBtn) {
+      el.loginEmailSubmitBtn.textContent = isSignup ? 'Create Account with Email' : 'Sign In with Email';
+    }
+    if (el.loginEmailPassInput) {
+      el.loginEmailPassInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+    }
+    if (el.loginForgotPassBtn) el.loginForgotPassBtn.hidden = isSignup;
   }
 
   function openCustomerLoginModal(pendingAction) {
     state.pendingOrderAction = pendingAction || null;
     clearLoginErrors();
+    switchLoginTab('phone');
+    switchEmailAuthMode('signin');
     el.custLoginStep1.hidden = false;
     el.custLoginStep2.hidden = true;
     el.loginOtpInput.value = '';
@@ -1218,10 +1284,13 @@
   }
 
   function completeCustomerLogin(userObj) {
-    const cleanPhone = S.normalizeIndianPhone(userObj.phone);
+    const cleanPhone = S.isValidIndianMobile(userObj.phone)
+      ? S.normalizeIndianPhone(userObj.phone)
+      : (S.isValidIndianMobile(state.customer.phone) ? S.normalizeIndianPhone(state.customer.phone) : '');
+    const fallbackName = userObj.name || (userObj.email ? userObj.email.split('@')[0] : 'Customer');
     state.authUser = {
-      uid: userObj.uid || ('local-' + cleanPhone),
-      name: userObj.name,
+      uid: userObj.uid || ('local-' + (cleanPhone || Date.now())),
+      name: fallbackName,
       phone: cleanPhone,
       email: userObj.email || '',
       provider: userObj.provider || 'mobile',
@@ -1229,7 +1298,7 @@
       isDemoVerified: !FB.isConfigured()
     };
     state.customer.name = state.authUser.name;
-    state.customer.phone = cleanPhone;
+    if (cleanPhone) state.customer.phone = cleanPhone;
     if (state.savedLocation && state.savedLocation.fullAddress) {
       state.customer.address = state.savedLocation.fullAddress;
     }
@@ -2071,10 +2140,99 @@
       });
     }
 
+    if (el.loginMethodTabs) {
+      el.loginMethodTabs.addEventListener('click', function (e) {
+        const tabBtn = e.target.closest('[data-login-tab]');
+        if (tabBtn) switchLoginTab(tabBtn.getAttribute('data-login-tab'));
+      });
+    }
+
+    if (el.custLoginEmailPanel) {
+      el.custLoginEmailPanel.addEventListener('click', function (e) {
+        const modeBtn = e.target.closest('[data-email-mode]');
+        if (modeBtn) switchEmailAuthMode(modeBtn.getAttribute('data-email-mode'));
+      });
+
+      el.custLoginEmailPanel.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearLoginErrors();
+        const isSignup = state.emailMode === 'signup';
+        const fullName = el.loginEmailNameInput.value.trim();
+        const email = el.loginEmailInput.value.trim();
+        const pass = el.loginEmailPassInput.value;
+        let ok = true;
+
+        if (isSignup && fullName.length < 2) {
+          el.loginEmailNameInput.closest('.form-row').classList.add('invalid');
+          el.errLoginEmailName.textContent = 'Enter your full name.';
+          ok = false;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          el.loginEmailInput.closest('.form-row').classList.add('invalid');
+          el.errLoginEmail.textContent = 'Enter a valid email address.';
+          ok = false;
+        }
+        if (!pass || pass.length < 6) {
+          el.loginEmailPassInput.closest('.form-row').classList.add('invalid');
+          el.errLoginEmailPass.textContent = 'Password must be at least 6 characters.';
+          ok = false;
+        }
+        if (!ok) return;
+
+        if (!FB.isConfigured()) {
+          el.errLoginEmail.textContent = 'Add Firebase keys (napnow-c79fd) in js/firebase-config.js for Email/Password Auth, or use Mobile OTP tab.';
+          showToast('Configure Firebase keys first for Email Sign-In.');
+          return;
+        }
+
+        el.loginEmailSubmitBtn.disabled = true;
+        el.loginEmailSubmitBtn.textContent = isSignup ? 'Creating Account...' : 'Signing In...';
+        const req = isSignup ? FB.signUpWithEmail(email, pass, fullName) : FB.signInWithEmail(email, pass);
+        req.then(function (fbUser) {
+          return FB.loadUserProfile(fbUser.uid).then(function (profile) {
+            el.loginEmailSubmitBtn.disabled = false;
+            switchEmailAuthMode(state.emailMode);
+            if (profile && profile.savedLocation && !state.savedLocation) {
+              state.savedLocation = profile.savedLocation;
+            }
+            completeCustomerLogin({
+              uid: fbUser.uid,
+              name: fbUser.displayName || (profile && profile.name) || fullName || email.split('@')[0],
+              phone: (profile && profile.phone) || '',
+              email: fbUser.email || email,
+              provider: 'email'
+            });
+          });
+        }).catch(function (err) {
+          el.loginEmailSubmitBtn.disabled = false;
+          switchEmailAuthMode(state.emailMode);
+          el.errLoginEmailPass.textContent = (err && err.message) || 'Email sign-in failed.';
+        });
+      });
+    }
+
+    if (el.loginForgotPassBtn) {
+      el.loginForgotPassBtn.addEventListener('click', function () {
+        const email = el.loginEmailInput.value.trim();
+        if (!FB.isConfigured()) {
+          showToast('Configure Firebase keys in js/firebase-config.js first.');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          el.loginEmailInput.closest('.form-row').classList.add('invalid');
+          el.errLoginEmail.textContent = 'Enter your email address above first.';
+          return;
+        }
+        FB.sendPasswordReset(email)
+          .then(function () { showToast('Password reset link sent to ' + email); })
+          .catch(function (err) { el.errLoginEmail.textContent = (err && err.message) || 'Could not send reset email.'; });
+      });
+    }
+
     if (el.loginGoogleBtn) {
       el.loginGoogleBtn.addEventListener('click', function () {
         if (!FB.isConfigured()) {
-          showToast('Add Firebase config in js/firebase-config.js for Google Sign-In — use Mobile Verify above!');
+          showToast('Add Firebase config (napnow-c79fd) in js/firebase-config.js for Google Sign-In — use Mobile OTP above!');
           el.loginPhoneInput.focus();
           return;
         }
@@ -2087,20 +2245,13 @@
               if (profile && profile.savedLocation && !state.savedLocation) {
                 state.savedLocation = profile.savedLocation;
               }
-              if (S.isValidIndianMobile(existingPhone)) {
-                completeCustomerLogin({
-                  uid: fbUser.uid,
-                  name: fbUser.displayName || (profile && profile.name) || 'Customer',
-                  phone: existingPhone,
-                  email: fbUser.email || '',
-                  provider: 'google'
-                });
-              } else {
-                state.loginPendingUid = fbUser.uid;
-                el.loginNameInput.value = fbUser.displayName || '';
-                el.loginPhoneInput.focus();
-                showToast('Google connected! Enter your 10-digit mobile for delivery verification.');
-              }
+              completeCustomerLogin({
+                uid: fbUser.uid,
+                name: fbUser.displayName || (profile && profile.name) || 'Customer',
+                phone: existingPhone,
+                email: fbUser.email || '',
+                provider: 'google'
+              });
             });
           })
           .catch(function (err) {
@@ -2324,11 +2475,42 @@
     });
   }
 
+  function syncFromFirebaseAuth() {
+    if (!FB.isConfigured()) return;
+    FB.onAuthChange(function (fbUser) {
+      if (!fbUser) return;
+      FB.loadUserProfile(fbUser.uid).then(function (profile) {
+        const cleanPhone = (profile && S.isValidIndianMobile(profile.phone))
+          ? S.normalizeIndianPhone(profile.phone)
+          : (S.isValidIndianMobile(fbUser.phoneNumber) ? S.normalizeIndianPhone(fbUser.phoneNumber) : (state.authUser && state.authUser.phone) || '');
+        state.authUser = {
+          uid: fbUser.uid,
+          name: fbUser.displayName || (profile && profile.name) || (state.authUser && state.authUser.name) || 'Customer',
+          phone: cleanPhone,
+          email: fbUser.email || (profile && profile.email) || '',
+          provider: 'firebase',
+          verifiedAt: new Date().toISOString(),
+          isDemoVerified: false
+        };
+        if (profile && profile.savedLocation) {
+          state.savedLocation = profile.savedLocation;
+          state.customer.address = profile.savedLocation.fullAddress || state.customer.address;
+          if (profile.savedLocation.landmark) state.selectedLandmark = profile.savedLocation.landmark;
+        }
+        state.customer.name = state.authUser.name;
+        if (cleanPhone) state.customer.phone = cleanPhone;
+        persistState(false);
+        renderAllInteractive();
+      });
+    });
+  }
+
   function init() {
     el.headerLogo.innerHTML = ICONS.NAPNOW_LOGO_SVG;
     populateFormFromState();
     renderAllInteractive();
     bindEvents();
+    syncFromFirebaseAuth();
     setInterval(function () {
       setCarouselSlide(state.carouselIdx + 1);
     }, 5000);

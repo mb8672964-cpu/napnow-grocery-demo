@@ -1,6 +1,7 @@
 /**
  * Optional Firebase Auth + Firestore Bridge for NapNow
- * Loads Firebase Web SDK only when js/firebase-config.js has a real apiKey & projectId.
+ * Supports Email/Password, Google Sign-In, Phone OTP & Firestore persistence.
+ * Loads Firebase Web SDK only when js/firebase-config.js has a real apiKey & appId.
  */
 (function (global) {
   'use strict';
@@ -17,6 +18,7 @@
   let dbInst = null;
   let recaptchaVerifier = null;
   let pendingConfirmation = null;
+  let recaptchaCounter = 0;
 
   function getConfig() {
     return global.NAPNOW_FIREBASE_CONFIG || {};
@@ -27,7 +29,8 @@
     return Boolean(
       cfg &&
       typeof cfg.apiKey === 'string' && cfg.apiKey.trim().length > 8 &&
-      typeof cfg.projectId === 'string' && cfg.projectId.trim().length > 2
+      typeof cfg.projectId === 'string' && cfg.projectId.trim().length > 2 &&
+      typeof cfg.appId === 'string' && cfg.appId.trim().length > 5
     );
   }
 
@@ -79,20 +82,42 @@
     return initPromise;
   }
 
+  function onAuthChange(callback) {
+    return init().then(function (ctx) {
+      if (!ctx.ready || !ctx.auth) return function () {};
+      return ctx.auth.onAuthStateChanged(callback);
+    }).catch(function () {
+      return function () {};
+    });
+  }
+
   function normalizeE164(phoneDigits) {
     const d = String(phoneDigits || '').replace(/\D/g, '').slice(-10);
     return '+91' + d;
   }
 
+  function mountFreshRecaptchaHost(containerId) {
+    const parent = document.getElementById(containerId);
+    if (!parent) return containerId;
+    if (recaptchaVerifier) {
+      try { recaptchaVerifier.clear(); } catch (_) {}
+      recaptchaVerifier = null;
+    }
+    parent.innerHTML = '';
+    recaptchaCounter += 1;
+    const slotId = containerId + '-slot-' + recaptchaCounter;
+    const child = document.createElement('div');
+    child.id = slotId;
+    parent.appendChild(child);
+    return slotId;
+  }
+
   function sendPhoneOtp(phoneDigits, recaptchaContainerId) {
     return init().then(function (ctx) {
-      if (!ctx.ready) throw new Error('Firebase not configured.');
+      if (!ctx.ready) throw new Error('Firebase is not configured yet.');
       const fb = global.firebase;
-      if (recaptchaVerifier) {
-        try { recaptchaVerifier.clear(); } catch (_) {}
-        recaptchaVerifier = null;
-      }
-      recaptchaVerifier = new fb.auth.RecaptchaVerifier(recaptchaContainerId, {
+      const slotId = mountFreshRecaptchaHost(recaptchaContainerId);
+      recaptchaVerifier = new fb.auth.RecaptchaVerifier(slotId, {
         size: 'invisible'
       });
       return ctx.auth.signInWithPhoneNumber(normalizeE164(phoneDigits), recaptchaVerifier);
@@ -112,9 +137,39 @@
     });
   }
 
+  function signUpWithEmail(email, password, displayName) {
+    return init().then(function (ctx) {
+      if (!ctx.ready) throw new Error('Firebase is not configured yet.');
+      return ctx.auth.createUserWithEmailAndPassword(String(email || '').trim(), password)
+        .then(function (cred) {
+          if (cred.user && displayName) {
+            return cred.user.updateProfile({ displayName: displayName }).then(function () {
+              return cred.user;
+            });
+          }
+          return cred.user;
+        });
+    });
+  }
+
+  function signInWithEmail(email, password) {
+    return init().then(function (ctx) {
+      if (!ctx.ready) throw new Error('Firebase is not configured yet.');
+      return ctx.auth.signInWithEmailAndPassword(String(email || '').trim(), password)
+        .then(function (cred) { return cred.user; });
+    });
+  }
+
+  function sendPasswordReset(email) {
+    return init().then(function (ctx) {
+      if (!ctx.ready) throw new Error('Firebase is not configured yet.');
+      return ctx.auth.sendPasswordResetEmail(String(email || '').trim());
+    });
+  }
+
   function signInWithGoogle() {
     return init().then(function (ctx) {
-      if (!ctx.ready) throw new Error('Firebase not configured.');
+      if (!ctx.ready) throw new Error('Firebase is not configured yet.');
       const provider = new global.firebase.auth.GoogleAuthProvider();
       return ctx.auth.signInWithPopup(provider);
     }).then(function (cred) {
@@ -160,6 +215,22 @@
     }).catch(function () { return false; });
   }
 
+  function fetchOrdersForUser(uid) {
+    if (!uid) return Promise.resolve([]);
+    return init().then(function (ctx) {
+      if (!ctx.ready || !ctx.db) return [];
+      return ctx.db.collection('orders')
+        .where('uid', '==', uid)
+        .limit(30)
+        .get()
+        .then(function (snap) {
+          const rows = [];
+          snap.forEach(function (doc) { rows.push(doc.data()); });
+          return rows;
+        });
+    }).catch(function () { return []; });
+  }
+
   function signOut() {
     return init().then(function (ctx) {
       if (!ctx.ready || !ctx.auth) return;
@@ -170,12 +241,17 @@
   global.NapNowFirebase = {
     isConfigured: isConfigured,
     init: init,
+    onAuthChange: onAuthChange,
     sendPhoneOtp: sendPhoneOtp,
     verifyPhoneOtp: verifyPhoneOtp,
+    signUpWithEmail: signUpWithEmail,
+    signInWithEmail: signInWithEmail,
+    sendPasswordReset: sendPasswordReset,
     signInWithGoogle: signInWithGoogle,
     saveUserProfile: saveUserProfile,
     loadUserProfile: loadUserProfile,
     syncOrderToCloud: syncOrderToCloud,
+    fetchOrdersForUser: fetchOrdersForUser,
     signOut: signOut
   };
 })(window);
