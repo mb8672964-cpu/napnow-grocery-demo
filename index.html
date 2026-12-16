@@ -30,8 +30,10 @@
             <span>🎟️</span>
             <span id="offerPillLabel">Free</span>
           </button>
-          <button type="button" class="fk-glass-pill fk-coin-pill" id="myOrdersTrigger" aria-label="My Orders">
-            <span class="coin-dot">⚡</span>
+          <button type="button" class="fk-glass-pill fk-coin-pill" id="myOrdersTrigger" aria-label="Account and Orders">
+            <span class="coin-dot">👤</span>
+            <span id="headerAuthLabel">Login</span>
+            <span class="fk-pill-sep">•</span>
             <span id="myOrdersCount">0</span>
           </button>
         </div>
@@ -279,7 +281,7 @@
       </button>
       <button type="button" class="fk-dock-btn" data-bnav="orders">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span>Account</span>
+        <span id="dockAccountLabel">Account</span>
       </button>
       <button type="button" class="fk-dock-btn" data-bnav="cart">
         <span class="fk-dock-cart-icon">
@@ -416,10 +418,27 @@
 
       <div class="modal-body fk-body">
         <section class="fk-panel" id="fkStep1">
+          <div class="fk-verified-user-bar" id="checkoutAccountBar" hidden>
+            <div>
+              <strong id="checkoutAuthUserName">Verified Customer</strong>
+              <span id="checkoutAuthUserPhone">+91 —</span>
+            </div>
+            <button type="button" class="fk-change-btn" id="checkoutSwitchAccountBtn">Switch</button>
+          </div>
+
+          <div class="fk-perm-loc-card" id="savedPermLocCard" hidden>
+            <div class="fk-perm-loc-head">
+              <span class="fk-perm-badge">✓ Saved Permanent Location</span>
+              <button type="button" class="fk-change-btn" id="editPermLocBtn">Change</button>
+            </div>
+            <p class="fk-perm-loc-text" id="savedPermLocText"></p>
+          </div>
+
           <div class="fk-step1-top">
             <h3 class="fk-panel-title">1. Delivery Address</h3>
-            <button type="button" class="btn-live-gps" id="checkoutLiveGpsBtn">📍 Use My Live Location</button>
+            <button type="button" class="btn-live-gps" id="checkoutLiveGpsBtn">📍 Use My Current Location</button>
           </div>
+          <p class="fk-gps-subhint">Works anywhere you are — auto-fills your live address &amp; saves it as your permanent location (editable anytime).</p>
           <div class="gps-status-banner" id="checkoutGpsStatus" hidden></div>
 
           <div class="form-row">
@@ -433,14 +452,19 @@
             <span class="field-error" id="errPhone"></span>
           </div>
           <div class="form-row">
-            <label for="custLandmark">Campierganj Area / Live GPS Locality *</label>
+            <label for="custLandmark">Locality / Area / GPS City *</label>
             <select id="custLandmark"></select>
           </div>
           <div class="form-row">
             <label for="custAddress">House No., Building Name, Road / Street *</label>
-            <textarea id="custAddress" rows="2" placeholder="Near SBI Bank, Main Market Road, Campierganj..." required></textarea>
+            <textarea id="custAddress" rows="2" placeholder="Tap 'Use My Current Location' or enter complete address..." required></textarea>
             <span class="field-error" id="errAddress"></span>
           </div>
+
+          <label class="fk-perm-save-check">
+            <input type="checkbox" id="savePermLocCheck" checked />
+            <span>Save as my permanent delivery location (can change later anytime)</span>
+          </label>
 
           <div class="form-grid-2">
             <div class="form-row">
@@ -558,6 +582,10 @@
             <strong id="fkStep3Total">₹0</strong>
           </div>
 
+          <div class="fk-trust-strip">
+            🛡️ <strong>Zero-Scam Doorstep Guarantee:</strong> Live catalog-verified bill • Zero advance fee risk with COD / UPI on Delivery • Official printable Order Sheet
+          </div>
+
           <div class="fk-step-actions row">
             <button type="button" class="btn btn-outline-dark" data-fk-goto="2">← Back</button>
             <button type="button" class="btn btn-flipkart flex-1" id="confirmPlaceOrderBtn">
@@ -575,13 +603,19 @@
       <div class="modal-head">
         <div>
           <h2 id="locationModalTitle">Select Delivery Location</h2>
-          <p>Use Live GPS to auto-detect Campierganj distance or choose an area</p>
+          <p>Use Current GPS anywhere you are to auto-fill &amp; save your permanent location</p>
         </div>
         <button type="button" class="icon-close-btn" data-close-modal="locationModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
+        <div class="fk-perm-loc-card" id="modalSavedLocBox" hidden>
+          <div class="fk-perm-loc-head">
+            <span class="fk-perm-badge">✓ Saved Permanent Location</span>
+          </div>
+          <p class="fk-perm-loc-text" id="modalSavedLocText"></p>
+        </div>
         <button type="button" class="btn btn-fk-blue full-width" id="modalLiveGpsBtn" style="margin-bottom: 12px;">
-          📍 Use My Current Live Location (GPS)
+          📍 Use My Current Location (Save Permanent)
         </button>
         <div class="gps-status-banner" id="modalGpsStatus" hidden></div>
 
@@ -774,11 +808,80 @@
         <button type="button" class="icon-close-btn" data-close-modal="myOrdersModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
+        <div class="fk-account-card" id="accountProfileCard"></div>
         <div style="display:flex;gap:8px;margin-bottom:12px">
           <button type="button" class="btn btn-outline-dark btn-sm flex-1" id="openWishlistFromOrders">♡ View Wishlist</button>
-          <button type="button" class="btn btn-fk-blue btn-sm flex-1" id="openLocFromOrders">📍 Live GPS Location</button>
+          <button type="button" class="btn btn-fk-blue btn-sm flex-1" id="openLocFromOrders">📍 Saved Location</button>
         </div>
         <div id="myOrdersList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flipkart-Style Customer Login Modal (Triggered before Order or from Account) -->
+  <div class="modal no-print" id="customerLoginModal" role="dialog" aria-modal="true" aria-labelledby="custLoginTitle" hidden>
+    <div class="modal-card modal-login-card fk-login-modal-card">
+      <div class="fk-header fk-login-head">
+        <div class="fk-header-top">
+          <div>
+            <span class="fk-brand-tag" id="custLoginModePill">NAPNOW ACCOUNT • SECURE SIGN IN</span>
+            <h2 id="custLoginTitle">Login to Place Order</h2>
+            <p class="fk-login-sub">Browse everything freely — verify mobile once for fast, scam-free ordering.</p>
+          </div>
+          <button type="button" class="icon-close-btn fk-close" data-close-modal="customerLoginModal" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="fk-trust-strip" style="margin-top:0;margin-bottom:14px">
+          🛡️ <strong>Anti-Scam Verified Access:</strong> Validated mobile orders &amp; pay securely on delivery.
+        </div>
+
+        <form id="custLoginStep1" novalidate>
+          <div class="form-row">
+            <label for="loginNameInput">Full Name *</label>
+            <input type="text" id="loginNameInput" placeholder="Enter your full name..." autocomplete="name" required />
+            <span class="field-error" id="errLoginName"></span>
+          </div>
+          <div class="form-row">
+            <label for="loginPhoneInput">10-Digit Mobile Number (+91) *</label>
+            <input type="tel" id="loginPhoneInput" placeholder="e.g. 9876543210" maxlength="13" autocomplete="tel" required />
+            <span class="field-error" id="errLoginPhone"></span>
+          </div>
+
+          <button type="submit" class="btn btn-flipkart full-width" id="loginSendOtpBtn" style="margin-top:6px">
+            Continue → Verify Mobile
+          </button>
+
+          <div class="fk-or-divider"><span>OR</span></div>
+
+          <button type="button" class="btn btn-outline-dark full-width fk-google-btn" id="loginGoogleBtn">
+            🔵 Continue with Google (Firebase Auth)
+          </button>
+          <div id="recaptcha-container"></div>
+        </form>
+
+        <form id="custLoginStep2" novalidate hidden>
+          <div class="fk-otp-phone-row">
+            <span>Verifying <strong id="loginPhonePreview">+91</strong></span>
+            <button type="button" class="fk-change-btn" id="loginEditPhoneBtn">Change</button>
+          </div>
+
+          <div class="fk-demo-otp-banner" id="loginOtpBanner"></div>
+
+          <div class="form-row">
+            <label for="loginOtpInput">Enter Verification OTP *</label>
+            <input type="text" inputmode="numeric" id="loginOtpInput" placeholder="Enter OTP digits..." maxlength="6" autocomplete="one-time-code" required />
+            <span class="field-error" id="errLoginOtp"></span>
+          </div>
+
+          <button type="submit" class="btn btn-flipkart full-width" id="loginVerifyOtpBtn" style="margin-top:8px">
+            ✓ Verify &amp; Continue to Order
+          </button>
+          <button type="button" class="btn btn-outline-dark btn-sm full-width" id="loginResendOtpBtn" style="margin-top:8px">
+            ↻ Resend Verification Code
+          </button>
+        </form>
       </div>
     </div>
   </div>
@@ -996,6 +1099,8 @@
   <script src="js/icons.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-bridge.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

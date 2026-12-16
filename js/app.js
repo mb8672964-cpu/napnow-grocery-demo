@@ -8,6 +8,7 @@
   const DATA = window.NapNowData;
   const ICONS = window.NapNowIcons;
   const S = window.NapNowStore;
+  const FB = window.NapNowFirebase || { isConfigured: function () { return false; } };
 
   let persisted = S.loadPersistedState();
   S.syncTierFees(persisted.settings);
@@ -32,6 +33,16 @@
     selectedLandmark: persisted.selectedLandmark,
     liveGpsInfo: null,
     customer: persisted.customer,
+    authUser: persisted.authUser || null,
+    savedLocation: persisted.savedLocation || null,
+    pendingOrderAction: null,
+    loginPendingName: '',
+    loginPendingPhone: '',
+    loginPendingUid: '',
+    loginExpectedOtp: '',
+    loginUsingFirebaseOtp: false,
+    lastOrderSignature: '',
+    lastOrderTimestamp: 0,
     fkStep: 1,
     carouselIdx: 0,
     activeProductId: null,
@@ -72,7 +83,9 @@
     searchClear: document.getElementById('searchClear'),
     voiceHintBtn: document.getElementById('voiceHintBtn'),
     myOrdersTrigger: document.getElementById('myOrdersTrigger'),
+    headerAuthLabel: document.getElementById('headerAuthLabel'),
     myOrdersCount: document.getElementById('myOrdersCount'),
+    dockAccountLabel: document.getElementById('dockAccountLabel'),
     deliveryProgressStrip: document.getElementById('deliveryProgressStrip'),
     progressMessage: document.getElementById('progressMessage'),
     toggleOfferModeBtn: document.getElementById('toggleOfferModeBtn'),
@@ -132,6 +145,14 @@
     fkStep1: document.getElementById('fkStep1'),
     fkStep2: document.getElementById('fkStep2'),
     fkStep3: document.getElementById('fkStep3'),
+    checkoutAccountBar: document.getElementById('checkoutAccountBar'),
+    checkoutAuthUserName: document.getElementById('checkoutAuthUserName'),
+    checkoutAuthUserPhone: document.getElementById('checkoutAuthUserPhone'),
+    checkoutSwitchAccountBtn: document.getElementById('checkoutSwitchAccountBtn'),
+    savedPermLocCard: document.getElementById('savedPermLocCard'),
+    savedPermLocText: document.getElementById('savedPermLocText'),
+    editPermLocBtn: document.getElementById('editPermLocBtn'),
+    savePermLocCheck: document.getElementById('savePermLocCheck'),
     custName: document.getElementById('custName'),
     custPhone: document.getElementById('custPhone'),
     custLandmark: document.getElementById('custLandmark'),
@@ -159,8 +180,10 @@
     fkStep3Total: document.getElementById('fkStep3Total'),
     confirmPlaceOrderBtn: document.getElementById('confirmPlaceOrderBtn'),
 
-    // Location, Product, Wishlist & My Orders Modals
+    // Location, Product, Wishlist, Customer Login & My Orders Modals
     locationModal: document.getElementById('locationModal'),
+    modalSavedLocBox: document.getElementById('modalSavedLocBox'),
+    modalSavedLocText: document.getElementById('modalSavedLocText'),
     landmarkGrid: document.getElementById('landmarkGrid'),
     modalTierGroup: document.getElementById('modalTierGroup'),
     productModal: document.getElementById('productModal'),
@@ -180,9 +203,27 @@
     wishlistModal: document.getElementById('wishlistModal'),
     wishlistBody: document.getElementById('wishlistBody'),
     myOrdersModal: document.getElementById('myOrdersModal'),
+    accountProfileCard: document.getElementById('accountProfileCard'),
     openWishlistFromOrders: document.getElementById('openWishlistFromOrders'),
     openLocFromOrders: document.getElementById('openLocFromOrders'),
     myOrdersList: document.getElementById('myOrdersList'),
+    customerLoginModal: document.getElementById('customerLoginModal'),
+    custLoginModePill: document.getElementById('custLoginModePill'),
+    custLoginStep1: document.getElementById('custLoginStep1'),
+    custLoginStep2: document.getElementById('custLoginStep2'),
+    loginNameInput: document.getElementById('loginNameInput'),
+    loginPhoneInput: document.getElementById('loginPhoneInput'),
+    errLoginName: document.getElementById('errLoginName'),
+    errLoginPhone: document.getElementById('errLoginPhone'),
+    loginSendOtpBtn: document.getElementById('loginSendOtpBtn'),
+    loginGoogleBtn: document.getElementById('loginGoogleBtn'),
+    loginPhonePreview: document.getElementById('loginPhonePreview'),
+    loginEditPhoneBtn: document.getElementById('loginEditPhoneBtn'),
+    loginOtpBanner: document.getElementById('loginOtpBanner'),
+    loginOtpInput: document.getElementById('loginOtpInput'),
+    errLoginOtp: document.getElementById('errLoginOtp'),
+    loginVerifyOtpBtn: document.getElementById('loginVerifyOtpBtn'),
+    loginResendOtpBtn: document.getElementById('loginResendOtpBtn'),
 
     // Order Confirmation & Printable Sheet Modal
     orderModal: document.getElementById('orderModal'),
@@ -305,32 +346,88 @@
     });
   }
 
+  function savePermanentLocation(locPayload) {
+    if (!locPayload || !locPayload.fullAddress) return;
+    state.savedLocation = {
+      areaLabel: locPayload.areaLabel || state.selectedLandmark,
+      city: locPayload.city || '',
+      stateName: locPayload.stateName || '',
+      pincode: locPayload.pincode || '',
+      fullAddress: locPayload.fullAddress,
+      landmark: locPayload.landmark || locPayload.areaLabel || state.selectedLandmark,
+      lat: locPayload.lat != null ? locPayload.lat : null,
+      lon: locPayload.lon != null ? locPayload.lon : null,
+      distanceKm: locPayload.distanceKm != null ? locPayload.distanceKm : null,
+      isLocalZone: locPayload.isLocalZone !== false,
+      addressType: state.customer.addressType || 'Home',
+      isPermanent: true,
+      updatedAt: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    };
+    state.customer.address = state.savedLocation.fullAddress;
+    if (state.savedLocation.landmark) {
+      state.selectedLandmark = state.savedLocation.landmark;
+    }
+    if (state.authUser && state.authUser.uid && FB.isConfigured()) {
+      FB.saveUserProfile(state.authUser.uid, { savedLocation: state.savedLocation });
+    }
+  }
+
+  function formatPermanentLocationText(loc) {
+    if (!loc) return '';
+    const bits = [loc.fullAddress];
+    if (loc.areaLabel && loc.fullAddress.indexOf(loc.areaLabel) === -1) {
+      bits.push('(' + loc.areaLabel + ')');
+    }
+    return bits.join(' ');
+  }
+
   function triggerLiveLocation(fromCheckout) {
     setGpsButtonsLoading(true);
-    renderGpsStatusBanner('Requesting live GPS location from your device...', false);
-    showToast('📡 Detecting your live GPS location...');
+    renderGpsStatusBanner('Requesting current GPS location from your device...', false);
+    showToast('📡 Detecting your current location...');
 
     S.detectLiveLocation(
       function (res) {
         setGpsButtonsLoading(false);
         state.liveGpsInfo = res;
-        state.selectedLandmark = res.areaLabel + ' (' + res.distanceKm + ' km)';
-        if (state.selectedTier !== 'launch') {
+        const areaDisplay = res.city && res.city !== res.areaLabel
+          ? res.areaLabel + ', ' + res.city
+          : res.areaLabel;
+        const landmarkValue = res.distanceKm <= 15
+          ? areaDisplay + ' (' + res.distanceKm + ' km)'
+          : areaDisplay + (res.pincode ? ' - ' + res.pincode : '');
+
+        if (state.selectedTier !== 'launch' && res.isLocalZone) {
           state.selectedTier = res.suggestedTier;
         }
-        if (fromCheckout || !state.customer.address) {
-          state.customer.address = res.fullAddress;
-          el.custAddress.value = res.fullAddress;
-        }
+
+        savePermanentLocation({
+          areaLabel: res.areaLabel,
+          city: res.city,
+          stateName: res.stateName,
+          pincode: res.pincode,
+          fullAddress: res.fullAddress,
+          landmark: landmarkValue,
+          lat: res.lat,
+          lon: res.lon,
+          distanceKm: res.distanceKm,
+          isLocalZone: res.isLocalZone
+        });
+
+        el.custAddress.value = res.fullAddress;
+        if (el.savePermLocCheck) el.savePermLocCheck.checked = true;
         persistState(false);
         renderAllInteractive();
 
-        const rangeNote = res.distanceKm <= 6
-          ? 'Within 6 KM Campierganj delivery zone (' + (res.distanceKm <= 4 ? '2–4 KM tier' : '4–6 KM tier') + ').'
-          : 'Distance ~' + res.distanceKm + ' km from Campierganj Hub (extended area — confirm via WhatsApp).';
+        const rangeNote = res.isLocalZone
+          ? 'Campierganj Express Zone (' + res.distanceKm + ' km • ' + (res.distanceKm <= 4 ? '2–4 KM' : '4–6 KM') + ').'
+          : 'Detected ~' + res.distanceKm + ' km from Campierganj Hub • Permanent address filled!';
 
-        renderGpsStatusBanner('📍 Live Location: ' + res.areaLabel + ' • ' + rangeNote, false);
-        showToast('📍 Location set: ' + res.areaLabel + ' (' + res.distanceKm + ' km)');
+        renderGpsStatusBanner('📍 Permanent Location Updated: ' + areaDisplay + ' • ' + rangeNote, false);
+        showToast('📍 Saved permanent location: ' + areaDisplay);
+        if (fromCheckout && el.custAddress) {
+          el.custAddress.focus();
+        }
       },
       function (errMsg) {
         setGpsButtonsLoading(false);
@@ -568,9 +665,24 @@
     el.productGrid.innerHTML = list.map(renderProductCardHtml).join('');
   }
 
+  function isCustomerLoggedIn() {
+    return Boolean(state.authUser && S.isValidIndianMobile(state.authUser.phone));
+  }
+
   function renderProgressAndHeader(totals) {
-    el.headerLocationText.textContent = state.selectedLandmark;
+    el.headerLocationText.textContent = (state.savedLocation && state.savedLocation.areaLabel)
+      ? state.savedLocation.areaLabel
+      : state.selectedLandmark;
     el.myOrdersCount.textContent = state.orders.length;
+
+    const loggedIn = isCustomerLoggedIn();
+    const firstName = loggedIn ? String(state.authUser.name || 'User').trim().split(/\s+/)[0].slice(0, 10) : '';
+    if (el.headerAuthLabel) {
+      el.headerAuthLabel.textContent = loggedIn ? firstName + ' ✓' : 'Login';
+    }
+    if (el.dockAccountLabel) {
+      el.dockAccountLabel.textContent = loggedIn ? firstName : 'Account';
+    }
 
     if (totals.itemCount > 0) {
       el.dockCartBadge.hidden = false;
@@ -761,7 +873,77 @@
     el.wishlistBody.innerHTML = '<div class="product-grid">' + items.map(renderProductCardHtml).join('') + '</div>';
   }
 
+  function renderAccountProfileCard() {
+    if (!el.accountProfileCard) return;
+    const permText = state.savedLocation ? formatPermanentLocationText(state.savedLocation) : '';
+
+    if (!isCustomerLoggedIn()) {
+      el.accountProfileCard.innerHTML =
+        '<div class="fk-acc-guest">' +
+          '<div>' +
+            '<strong>Welcome to NapNow</strong>' +
+            '<p>Browse products freely. Sign in to place &amp; track verified orders.</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-flipkart btn-sm" id="accountLoginBtn">🔑 Login / Sign Up</button>' +
+        '</div>' +
+        (permText
+          ? '<div class="fk-acc-loc-line"><span>📍 <strong>Saved Location:</strong> ' + S.escapeHtml(permText) + '</span>' +
+              '<button type="button" class="fk-change-btn" id="accountUpdateGpsBtn">Use Current GPS</button></div>'
+          : '');
+      return;
+    }
+
+    el.accountProfileCard.innerHTML =
+      '<div class="fk-acc-verified">' +
+        '<div>' +
+          '<span class="fk-perm-badge">✓ Verified Account</span>' +
+          '<strong>' + S.escapeHtml(state.authUser.name) + '</strong>' +
+          '<p>+91 ' + S.escapeHtml(S.normalizeIndianPhone(state.authUser.phone)) +
+          (state.authUser.email ? ' • ' + S.escapeHtml(state.authUser.email) : '') + '</p>' +
+        '</div>' +
+        '<button type="button" class="btn btn-outline-dark btn-sm" id="accountLogoutBtn">Logout</button>' +
+      '</div>' +
+      '<div class="fk-acc-loc-line">' +
+        '<span>📍 <strong>Permanent Address:</strong> ' +
+        (permText ? S.escapeHtml(permText) : 'Not saved yet — detect GPS or add at checkout.') +
+        '</span>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="fk-change-btn" id="accountUpdateGpsBtn">📍 Use Current Location</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderSavedLocationUI() {
+    const loc = state.savedLocation;
+    if (el.savedPermLocCard && el.savedPermLocText) {
+      if (loc && loc.fullAddress) {
+        el.savedPermLocCard.hidden = false;
+        el.savedPermLocText.textContent = formatPermanentLocationText(loc);
+      } else {
+        el.savedPermLocCard.hidden = true;
+      }
+    }
+    if (el.modalSavedLocBox && el.modalSavedLocText) {
+      if (loc && loc.fullAddress) {
+        el.modalSavedLocBox.hidden = false;
+        el.modalSavedLocText.textContent = formatPermanentLocationText(loc);
+      } else {
+        el.modalSavedLocBox.hidden = true;
+      }
+    }
+    if (el.checkoutAccountBar && el.checkoutAuthUserName && el.checkoutAuthUserPhone) {
+      if (isCustomerLoggedIn()) {
+        el.checkoutAccountBar.hidden = false;
+        el.checkoutAuthUserName.textContent = '✓ ' + state.authUser.name;
+        el.checkoutAuthUserPhone.textContent = '+91 ' + S.normalizeIndianPhone(state.authUser.phone);
+      } else {
+        el.checkoutAccountBar.hidden = true;
+      }
+    }
+  }
+
   function renderMyOrdersModal() {
+    renderAccountProfileCard();
     if (state.orders.length === 0) {
       el.myOrdersList.innerHTML = '<div style="text-align:center;padding:28px;color:#6b7280">You haven’t placed any orders yet.</div>';
       return;
@@ -796,6 +978,7 @@
     renderProgressAndHeader(totals);
     renderCartDrawer(totals);
     renderLandmarkSelectors();
+    renderSavedLocationUI();
     if (!el.productModal.hidden) renderProductModal();
     if (!el.wishlistModal.hidden) renderWishlistModal();
     if (!el.myOrdersModal.hidden) renderMyOrdersModal();
@@ -814,6 +997,7 @@
     el.productModal.hidden = true;
     el.wishlistModal.hidden = true;
     el.myOrdersModal.hidden = true;
+    if (el.customerLoginModal) el.customerLoginModal.hidden = true;
     el.orderModal.hidden = true;
     el.adminLoginModal.hidden = true;
     el.adminPanelModal.hidden = true;
@@ -836,13 +1020,14 @@
   }
 
   function populateFormFromState() {
-    el.custName.value = state.customer.name || '';
-    el.custPhone.value = state.customer.phone || '';
-    el.custAddress.value = state.customer.address || '';
+    el.custName.value = (state.authUser && state.authUser.name) || state.customer.name || '';
+    el.custPhone.value = (state.authUser && state.authUser.phone) || state.customer.phone || '';
+    el.custAddress.value = (state.savedLocation && state.savedLocation.fullAddress) || state.customer.address || '';
     if (state.customer.slot) el.custSlot.value = state.customer.slot;
     Array.prototype.forEach.call(el.addrTypeGroup.querySelectorAll('.addr-pill'), function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-addr-type') === (state.customer.addressType || 'Home'));
     });
+    renderSavedLocationUI();
   }
 
   function loadSampleCart() {
@@ -852,14 +1037,11 @@
         state.cart[id] = id === 'dy-milk' ? 2 : 1;
       }
     });
-    if (!state.customer.name) state.customer.name = 'Rahul Verma';
-    if (!state.customer.phone) state.customer.phone = '9876543210';
-    if (!state.customer.address) state.customer.address = 'Near State Bank, Main Market Road, Campierganj';
     populateFormFromState();
     persistState(false);
     renderAllInteractive();
     openCartDrawer();
-    showToast('Loaded sample Campierganj basket!');
+    showToast('Loaded sample basket! Login at checkout to place order.');
   }
 
   function clearValidationErrors() {
@@ -875,32 +1057,48 @@
     clearValidationErrors();
     let valid = true;
     const name = el.custName.value.trim();
-    const phoneDigits = el.custPhone.value.replace(/\D/g, '');
+    const rawPhone = el.custPhone.value.trim();
+    const cleanPhone = S.normalizeIndianPhone(rawPhone);
     const address = el.custAddress.value.trim();
 
     if (name.length < 2) {
       el.custName.closest('.form-row').classList.add('invalid');
-      el.errName.textContent = 'Please enter full name.';
+      el.errName.textContent = 'Please enter full name (at least 2 letters).';
       valid = false;
     }
-    if (phoneDigits.length < 10) {
+    if (!S.isValidIndianMobile(rawPhone)) {
       el.custPhone.closest('.form-row').classList.add('invalid');
-      el.errPhone.textContent = 'Enter a valid 10-digit mobile/WhatsApp number.';
+      el.errPhone.textContent = 'Enter a valid 10-digit Indian mobile number (starts with 6–9).';
       valid = false;
     }
-    if (address.length < 6) {
+    if (address.length < 8) {
       el.custAddress.closest('.form-row').classList.add('invalid');
-      el.errAddress.textContent = 'Enter complete delivery location in Campierganj.';
+      el.errAddress.textContent = 'Tap "Use My Current Location" or enter complete house, road & city address.';
       valid = false;
     }
 
     if (valid) {
       state.customer.name = name;
-      state.customer.phone = el.custPhone.value.trim();
+      state.customer.phone = cleanPhone;
       state.customer.address = address;
       state.customer.slot = el.custSlot.value;
       state.selectedLandmark = el.custLandmark.value;
+      if (!el.savePermLocCheck || el.savePermLocCheck.checked) {
+        savePermanentLocation({
+          areaLabel: (state.liveGpsInfo && state.liveGpsInfo.areaLabel) || el.custLandmark.value,
+          city: state.liveGpsInfo ? state.liveGpsInfo.city : '',
+          stateName: state.liveGpsInfo ? state.liveGpsInfo.stateName : '',
+          pincode: state.liveGpsInfo ? state.liveGpsInfo.pincode : '',
+          fullAddress: address,
+          landmark: el.custLandmark.value,
+          lat: state.liveGpsInfo ? state.liveGpsInfo.lat : (state.savedLocation && state.savedLocation.lat),
+          lon: state.liveGpsInfo ? state.liveGpsInfo.lon : (state.savedLocation && state.savedLocation.lon),
+          distanceKm: state.liveGpsInfo ? state.liveGpsInfo.distanceKm : (state.savedLocation && state.savedLocation.distanceKm),
+          isLocalZone: state.liveGpsInfo ? state.liveGpsInfo.isLocalZone : true
+        });
+      }
       persistState(false);
+      renderSavedLocationUI();
     }
     return valid;
   }
@@ -967,10 +1165,119 @@
     if (stepNum >= 2) renderFlipkartSummary(totals);
   }
 
+  function clearLoginErrors() {
+    [el.loginNameInput, el.loginPhoneInput, el.loginOtpInput].forEach(function (inp) {
+      if (inp && inp.closest('.form-row')) {
+        inp.closest('.form-row').classList.remove('invalid');
+      }
+    });
+    if (el.errLoginName) el.errLoginName.textContent = '';
+    if (el.errLoginPhone) el.errLoginPhone.textContent = '';
+    if (el.errLoginOtp) el.errLoginOtp.textContent = '';
+  }
+
+  function openCustomerLoginModal(pendingAction) {
+    state.pendingOrderAction = pendingAction || null;
+    clearLoginErrors();
+    el.custLoginStep1.hidden = false;
+    el.custLoginStep2.hidden = true;
+    el.loginOtpInput.value = '';
+    el.loginNameInput.value = (state.authUser && state.authUser.name) || state.customer.name || '';
+    el.loginPhoneInput.value = (state.authUser && state.authUser.phone) || state.customer.phone || '';
+    el.custLoginModePill.textContent = FB.isConfigured()
+      ? 'FIREBASE LIVE AUTH • VERIFIED SIGN IN'
+      : 'NAPNOW ACCOUNT • SECURE SIGN IN';
+    openModal(el.customerLoginModal);
+    setTimeout(function () {
+      if (el.loginNameInput.value.trim().length < 2) {
+        el.loginNameInput.focus();
+      } else {
+        el.loginPhoneInput.focus();
+      }
+    }, 60);
+  }
+
+  function showLoginOtpStep(name, phone10, codeOrNull, viaFirebase) {
+    state.loginPendingName = name;
+    state.loginPendingPhone = phone10;
+    state.loginUsingFirebaseOtp = Boolean(viaFirebase);
+    state.loginExpectedOtp = codeOrNull || '';
+    el.custLoginStep1.hidden = true;
+    el.custLoginStep2.hidden = false;
+    el.loginPhonePreview.textContent = '+91 ' + phone10;
+    el.loginOtpInput.value = '';
+    el.errLoginOtp.textContent = '';
+    if (viaFirebase) {
+      el.loginOtpBanner.innerHTML = '📩 <strong>Real SMS OTP sent</strong> via Firebase Phone Auth to +91 ' + S.escapeHtml(phone10) + '.';
+    } else {
+      el.loginOtpBanner.innerHTML =
+        '🔐 <strong>Verification Code: <code class="fk-otp-chip">' + S.escapeHtml(codeOrNull) + '</code></strong>' +
+        '<br><small>Preview Verification Mode (zero fake SMS). Connect Firebase Auth in <code>js/firebase-config.js</code> for live SMS OTP.</small>';
+    }
+    setTimeout(function () { el.loginOtpInput.focus(); }, 60);
+  }
+
+  function completeCustomerLogin(userObj) {
+    const cleanPhone = S.normalizeIndianPhone(userObj.phone);
+    state.authUser = {
+      uid: userObj.uid || ('local-' + cleanPhone),
+      name: userObj.name,
+      phone: cleanPhone,
+      email: userObj.email || '',
+      provider: userObj.provider || 'mobile',
+      verifiedAt: new Date().toISOString(),
+      isDemoVerified: !FB.isConfigured()
+    };
+    state.customer.name = state.authUser.name;
+    state.customer.phone = cleanPhone;
+    if (state.savedLocation && state.savedLocation.fullAddress) {
+      state.customer.address = state.savedLocation.fullAddress;
+    }
+
+    if (FB.isConfigured() && state.authUser.uid) {
+      FB.saveUserProfile(state.authUser.uid, {
+        name: state.authUser.name,
+        phone: cleanPhone,
+        email: state.authUser.email,
+        savedLocation: state.savedLocation || null
+      });
+    }
+
+    persistState(false);
+    renderAllInteractive();
+    closeAllOverlays();
+    showToast('✓ Signed in as ' + state.authUser.name);
+
+    const resume = state.pendingOrderAction;
+    state.pendingOrderAction = null;
+    if (resume === 'checkout') {
+      openFlipkartCheckout();
+    } else if (resume === 'account') {
+      renderMyOrdersModal();
+      openModal(el.myOrdersModal);
+    }
+  }
+
+  function logoutCustomer() {
+    state.authUser = null;
+    state.pendingOrderAction = null;
+    if (FB.isConfigured()) {
+      FB.signOut();
+    }
+    persistState(false);
+    renderAllInteractive();
+    showToast('Logged out cleanly. Your saved location remains ready.');
+  }
+
   function openFlipkartCheckout() {
     const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
     if (totals.itemCount === 0) {
       showToast('Add available products to your cart first!');
+      return;
+    }
+    if (!isCustomerLoggedIn()) {
+      openCustomerLoginModal('checkout');
+      showToast('Please login once to place your order!');
       return;
     }
     populateFormFromState();
@@ -1048,14 +1355,33 @@
   }
 
   function handleConfirmPlaceOrder() {
+    if (!isCustomerLoggedIn()) {
+      openCustomerLoginModal('checkout');
+      showToast('Sign in required before confirming order.');
+      return;
+    }
     const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
     if (totals.itemCount === 0) {
       showToast('Your cart is empty!');
       return;
     }
+    if (!validateStep1Address()) {
+      goToFkStep(1);
+      showToast('Please verify name, valid 10-digit mobile & delivery address.');
+      return;
+    }
 
+    const itemsSig = totals.items.map(function (it) { return it.product.id + 'x' + it.qty; }).join(',');
+    const orderSig = state.customer.phone + '|' + totals.grandTotal + '|' + itemsSig;
+    const nowMs = Date.now();
+    if (state.lastOrderSignature === orderSig && (nowMs - state.lastOrderTimestamp) < 8000) {
+      showToast('Order already received just now — preventing duplicate!');
+      return;
+    }
+
+    el.confirmPlaceOrderBtn.disabled = true;
     const selectedRadio = el.fkPaymentGroup.querySelector('input[type="radio"]:checked');
-    const paymentMethod = selectedRadio ? selectedRadio.value : 'UPI on Delivery';
+    const paymentMethod = selectedRadio ? selectedRadio.value : 'Cash on Delivery (COD)';
     state.customer.payment = paymentMethod;
 
     const newOrder = S.buildOrderObject({
@@ -1070,11 +1396,24 @@
       status: 'Confirmed',
       source: 'Storefront'
     });
+    newOrder.uid = state.authUser.uid;
+    newOrder.verifiedAccount = true;
+    if (state.savedLocation && state.savedLocation.lat != null) {
+      newOrder.coords = state.savedLocation.lat.toFixed(5) + ',' + state.savedLocation.lon.toFixed(5);
+    }
 
+    state.lastOrderSignature = orderSig;
+    state.lastOrderTimestamp = nowMs;
     state.orders.unshift(newOrder);
     persistState(false);
+
+    if (FB.isConfigured()) {
+      FB.syncOrderToCloud(newOrder);
+    }
+
+    el.confirmPlaceOrderBtn.disabled = false;
     showOrderSheetModal(newOrder, true);
-    showToast('Order #' + newOrder.orderId + ' placed!');
+    showToast('Order #' + newOrder.orderId + ' placed cleanly!');
   }
 
   function copyWhatsAppText() {
@@ -1458,6 +1797,20 @@
         const oid = viewSheetBtn.getAttribute('data-view-sheet');
         const found = state.orders.find(function (o) { return o.orderId === oid; });
         if (found) showOrderSheetModal(found, false);
+        return;
+      }
+
+      if (e.target.closest('#accountLoginBtn')) {
+        openCustomerLoginModal('account');
+        return;
+      }
+      if (e.target.closest('#accountLogoutBtn')) {
+        logoutCustomer();
+        renderMyOrdersModal();
+        return;
+      }
+      if (e.target.closest('#accountUpdateGpsBtn')) {
+        triggerLiveLocation(false);
       }
     });
 
@@ -1590,6 +1943,173 @@
     el.fkNextToPaymentBtn.addEventListener('click', function () { goToFkStep(3); });
     el.confirmPlaceOrderBtn.addEventListener('click', handleConfirmPlaceOrder);
 
+    if (el.editPermLocBtn) {
+      el.editPermLocBtn.addEventListener('click', function () {
+        el.custAddress.focus();
+        el.custAddress.select();
+        showToast('Edit your address below or tap "Use My Current Location".');
+      });
+    }
+
+    if (el.checkoutSwitchAccountBtn) {
+      el.checkoutSwitchAccountBtn.addEventListener('click', function () {
+        openCustomerLoginModal('checkout');
+      });
+    }
+
+    if (el.custLoginStep1) {
+      el.custLoginStep1.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearLoginErrors();
+        const name = el.loginNameInput.value.trim();
+        const rawPhone = el.loginPhoneInput.value.trim();
+        const phone10 = S.normalizeIndianPhone(rawPhone);
+        let ok = true;
+
+        if (name.length < 2) {
+          el.loginNameInput.closest('.form-row').classList.add('invalid');
+          el.errLoginName.textContent = 'Enter your full name.';
+          ok = false;
+        }
+        if (!S.isValidIndianMobile(rawPhone)) {
+          el.loginPhoneInput.closest('.form-row').classList.add('invalid');
+          el.errLoginPhone.textContent = 'Enter a valid 10-digit Indian mobile number (6–9).';
+          ok = false;
+        }
+        if (!ok) return;
+
+        if (FB.isConfigured()) {
+          el.loginSendOtpBtn.disabled = true;
+          el.loginSendOtpBtn.textContent = 'Sending OTP...';
+          FB.sendPhoneOtp(phone10, 'recaptcha-container')
+            .then(function () {
+              el.loginSendOtpBtn.disabled = false;
+              el.loginSendOtpBtn.textContent = 'Continue → Verify Mobile';
+              showLoginOtpStep(name, phone10, null, true);
+            })
+            .catch(function (err) {
+              el.loginSendOtpBtn.disabled = false;
+              el.loginSendOtpBtn.textContent = 'Continue → Verify Mobile';
+              el.errLoginPhone.textContent = (err && err.message) || 'Could not send Firebase OTP.';
+            });
+          return;
+        }
+
+        const demoCode = String(1000 + Math.floor(Math.random() * 9000));
+        showLoginOtpStep(name, phone10, demoCode, false);
+      });
+    }
+
+    if (el.custLoginStep2) {
+      el.custLoginStep2.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearLoginErrors();
+        const code = el.loginOtpInput.value.trim();
+        if (!code || code.length < 4) {
+          el.loginOtpInput.closest('.form-row').classList.add('invalid');
+          el.errLoginOtp.textContent = 'Enter the verification OTP.';
+          return;
+        }
+
+        if (state.loginUsingFirebaseOtp && FB.isConfigured()) {
+          el.loginVerifyOtpBtn.disabled = true;
+          el.loginVerifyOtpBtn.textContent = 'Verifying...';
+          FB.verifyPhoneOtp(code)
+            .then(function (fbUser) {
+              el.loginVerifyOtpBtn.disabled = false;
+              el.loginVerifyOtpBtn.textContent = '✓ Verify & Continue to Order';
+              completeCustomerLogin({
+                uid: fbUser ? fbUser.uid : undefined,
+                name: state.loginPendingName,
+                phone: state.loginPendingPhone,
+                provider: 'firebase-phone'
+              });
+            })
+            .catch(function (err) {
+              el.loginVerifyOtpBtn.disabled = false;
+              el.loginVerifyOtpBtn.textContent = '✓ Verify & Continue to Order';
+              el.loginOtpInput.closest('.form-row').classList.add('invalid');
+              el.errLoginOtp.textContent = (err && err.message) || 'Invalid OTP. Please check and retry.';
+            });
+          return;
+        }
+
+        if (code !== state.loginExpectedOtp) {
+          el.loginOtpInput.closest('.form-row').classList.add('invalid');
+          el.errLoginOtp.textContent = 'Code did not match. Enter the 4-digit code shown above.';
+          return;
+        }
+
+        completeCustomerLogin({
+          uid: state.loginPendingUid || undefined,
+          name: state.loginPendingName,
+          phone: state.loginPendingPhone,
+          provider: 'mobile'
+        });
+      });
+    }
+
+    if (el.loginEditPhoneBtn) {
+      el.loginEditPhoneBtn.addEventListener('click', function () {
+        el.custLoginStep2.hidden = true;
+        el.custLoginStep1.hidden = false;
+        el.loginPhoneInput.focus();
+      });
+    }
+
+    if (el.loginResendOtpBtn) {
+      el.loginResendOtpBtn.addEventListener('click', function () {
+        if (state.loginUsingFirebaseOtp && FB.isConfigured()) {
+          FB.sendPhoneOtp(state.loginPendingPhone, 'recaptcha-container')
+            .then(function () { showToast('SMS OTP resent via Firebase!'); })
+            .catch(function (err) { el.errLoginOtp.textContent = (err && err.message) || 'Resend failed.'; });
+          return;
+        }
+        const nextCode = String(1000 + Math.floor(Math.random() * 9000));
+        showLoginOtpStep(state.loginPendingName, state.loginPendingPhone, nextCode, false);
+        showToast('New verification code generated!');
+      });
+    }
+
+    if (el.loginGoogleBtn) {
+      el.loginGoogleBtn.addEventListener('click', function () {
+        if (!FB.isConfigured()) {
+          showToast('Add Firebase config in js/firebase-config.js for Google Sign-In — use Mobile Verify above!');
+          el.loginPhoneInput.focus();
+          return;
+        }
+        el.loginGoogleBtn.disabled = true;
+        FB.signInWithGoogle()
+          .then(function (fbUser) {
+            return FB.loadUserProfile(fbUser.uid).then(function (profile) {
+              el.loginGoogleBtn.disabled = false;
+              const existingPhone = (profile && profile.phone) || fbUser.phoneNumber || '';
+              if (profile && profile.savedLocation && !state.savedLocation) {
+                state.savedLocation = profile.savedLocation;
+              }
+              if (S.isValidIndianMobile(existingPhone)) {
+                completeCustomerLogin({
+                  uid: fbUser.uid,
+                  name: fbUser.displayName || (profile && profile.name) || 'Customer',
+                  phone: existingPhone,
+                  email: fbUser.email || '',
+                  provider: 'google'
+                });
+              } else {
+                state.loginPendingUid = fbUser.uid;
+                el.loginNameInput.value = fbUser.displayName || '';
+                el.loginPhoneInput.focus();
+                showToast('Google connected! Enter your 10-digit mobile for delivery verification.');
+              }
+            });
+          })
+          .catch(function (err) {
+            el.loginGoogleBtn.disabled = false;
+            showToast((err && err.message) || 'Google Sign-In cancelled or blocked.');
+          });
+      });
+    }
+
     el.custLandmark.addEventListener('change', function () {
       state.selectedLandmark = el.custLandmark.value;
       persistState(false);
@@ -1667,6 +2187,8 @@
       state.selectedTier = fresh.selectedTier;
       state.selectedLandmark = fresh.selectedLandmark;
       state.customer = fresh.customer;
+      state.authUser = fresh.authUser || null;
+      state.savedLocation = fresh.savedLocation || null;
       S.syncTierFees(state.settings);
       rebuildProductMap();
       renderAllInteractive();

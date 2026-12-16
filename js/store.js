@@ -58,6 +58,21 @@
       .replace(/'/g, '&#39;');
   }
 
+  function normalizeIndianPhone(raw) {
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.indexOf('91') === 0) {
+      digits = digits.slice(2);
+    } else if (digits.length === 11 && digits.indexOf('0') === 0) {
+      digits = digits.slice(1);
+    }
+    return digits;
+  }
+
+  function isValidIndianMobile(raw) {
+    const digits = normalizeIndianPhone(raw);
+    return /^[6-9]\d{9}$/.test(digits) && !/^(\d)\1{9}$/.test(digits);
+  }
+
   function formatINR(amount) {
     return '₹' + Math.round(Number(amount) || 0).toLocaleString('en-IN');
   }
@@ -110,11 +125,14 @@
         addressType: 'Home',
         slot: 'Express (30–60 Mins)',
         payment: 'UPI on Delivery (GPay / PhonePe / Paytm)'
-      }, saved.customer || {})
+      }, saved.customer || {}),
+      authUser: saved.authUser || null,
+      savedLocation: saved.savedLocation || null
     };
   }
 
   function savePersistedState(stateObj) {
+    const prev = safeReadStorage(STORAGE_KEY) || {};
     return safeWriteStorage(STORAGE_KEY, {
       products: stateObj.products,
       orders: stateObj.orders,
@@ -123,7 +141,9 @@
       cart: stateObj.cart,
       selectedTier: stateObj.selectedTier,
       selectedLandmark: stateObj.selectedLandmark,
-      customer: stateObj.customer
+      customer: stateObj.customer,
+      authUser: stateObj.authUser !== undefined ? stateObj.authUser : (prev.authUser || null),
+      savedLocation: stateObj.savedLocation !== undefined ? stateObj.savedLocation : (prev.savedLocation || null)
     });
   }
 
@@ -352,73 +372,125 @@
     return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
+  function buildLocationPayload(lat, lon, distKm, areaLabel, city, stateName, pincode, fullAddress) {
+    return {
+      lat: lat,
+      lon: lon,
+      distanceKm: distKm,
+      isLocalZone: distKm <= 6,
+      suggestedTier: distKm <= 4 ? 'zone_2_4' : 'zone_4_6',
+      areaLabel: areaLabel,
+      city: city || '',
+      stateName: stateName || '',
+      pincode: pincode || '',
+      fullAddress: fullAddress
+    };
+  }
+
+  function reverseGeocodeFallback(lat, lon, distKm, fallbackLabel) {
+    const bdcUrl = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+      encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon) + '&localityLanguage=en';
+    return fetch(bdcUrl)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) {
+          return buildLocationPayload(lat, lon, distKm, fallbackLabel, '', '', '', fallbackLabel);
+        }
+        const area = data.locality || data.city || data.principalSubdivision || fallbackLabel;
+        const city = data.city || data.principalSubdivision || '';
+        const stateName = data.principalSubdivision || '';
+        const pincode = data.postcode || '';
+        const fullParts = [data.locality, data.city, data.principalSubdivision, data.postcode, data.countryName]
+          .filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
+        return buildLocationPayload(
+          lat,
+          lon,
+          distKm,
+          area,
+          city,
+          stateName,
+          pincode,
+          fullParts.join(', ') || fallbackLabel
+        );
+      })
+      .catch(function () {
+        return buildLocationPayload(lat, lon, distKm, fallbackLabel, '', '', '', fallbackLabel);
+      });
+  }
+
+  function resolveReverseGeocode(lat, lon, onSuccess) {
+    const distKm = Math.round(calcDistanceKm(HUB_COORDS.lat, HUB_COORDS.lon, lat, lon) * 10) / 10;
+    const fallbackLabel = 'Live GPS (' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ')';
+
+    if (typeof fetch !== 'function') {
+      onSuccess(buildLocationPayload(lat, lon, distKm, fallbackLabel, '', '', '', fallbackLabel));
+      return;
+    }
+
+    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+      encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
+
+    fetch(url, { headers: { Accept: 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        const addr = (data && data.address) || {};
+        const locality = addr.neighbourhood || addr.suburb || addr.road || addr.village || addr.town || addr.city;
+        const city = addr.city || addr.town || addr.state_district || addr.county || '';
+        const stateName = addr.state || '';
+        const pincode = addr.postcode || '';
+
+        if (!locality && (!data || !data.display_name)) {
+          return reverseGeocodeFallback(lat, lon, distKm, fallbackLabel);
+        }
+
+        const shortArea = locality || city || fallbackLabel;
+        const conciseParts = [locality, city && city !== locality ? city : '', stateName, pincode]
+          .filter(Boolean);
+        const fullAddress = (data && data.display_name)
+          ? data.display_name
+          : conciseParts.join(', ') || fallbackLabel;
+
+        return buildLocationPayload(lat, lon, distKm, shortArea, city, stateName, pincode, fullAddress);
+      })
+      .catch(function () {
+        return reverseGeocodeFallback(lat, lon, distKm, fallbackLabel);
+      })
+      .then(onSuccess);
+  }
+
   function detectLiveLocation(onSuccess, onError) {
     if (!navigator.geolocation) {
       onError('GPS location is not supported on this browser.');
       return;
     }
+
+    function handleFailure(err) {
+      if (err && err.code === 1) {
+        onError('Location permission denied. Allow GPS in browser settings or enter address manually.');
+      } else {
+        onError('Could not fetch live GPS location. Turn on device Location / GPS and try again.');
+      }
+    }
+
     navigator.geolocation.getCurrentPosition(
       function (pos) {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        const distKm = Math.round(calcDistanceKm(HUB_COORDS.lat, HUB_COORDS.lon, lat, lon) * 10) / 10;
-        const suggestedTier = distKm <= 4 ? 'zone_2_4' : 'zone_4_6';
-        const fallbackLabel = 'Live GPS (' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ')';
-
-        if (typeof fetch !== 'function') {
-          onSuccess({
-            lat: lat,
-            lon: lon,
-            distanceKm: distKm,
-            suggestedTier: suggestedTier,
-            areaLabel: fallbackLabel,
-            fullAddress: fallbackLabel + ' — ' + distKm + ' km from Campierganj Hub'
-          });
-          return;
-        }
-
-        const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
-          encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
-
-        fetch(url, { headers: { Accept: 'application/json' } })
-          .then(function (res) { return res.ok ? res.json() : null; })
-          .then(function (data) {
-            const addr = (data && data.address) || {};
-            const areaParts = [
-              addr.suburb || addr.neighbourhood || addr.road || addr.village || addr.town || addr.city,
-              addr.county || addr.state_district || addr.state
-            ].filter(Boolean);
-            const shortArea = areaParts[0] || fallbackLabel;
-            const fullAddress = (data && data.display_name) ? data.display_name : areaParts.join(', ') || fallbackLabel;
-
-            onSuccess({
-              lat: lat,
-              lon: lon,
-              distanceKm: distKm,
-              suggestedTier: suggestedTier,
-              areaLabel: shortArea,
-              fullAddress: fullAddress
-            });
-          })
-          .catch(function () {
-            onSuccess({
-              lat: lat,
-              lon: lon,
-              distanceKm: distKm,
-              suggestedTier: suggestedTier,
-              areaLabel: fallbackLabel,
-              fullAddress: fallbackLabel + ' — ' + distKm + ' km from Campierganj Hub'
-            });
-          });
+        resolveReverseGeocode(pos.coords.latitude, pos.coords.longitude, onSuccess);
       },
       function (err) {
         if (err && err.code === 1) {
-          onError('Location permission denied. Please allow GPS access or select an area manually.');
-        } else {
-          onError('Could not fetch live GPS location. Please choose a Campierganj landmark.');
+          handleFailure(err);
+          return;
         }
+        // Fallback to network/coarse location if high-accuracy GPS times out indoors
+        navigator.geolocation.getCurrentPosition(
+          function (pos2) {
+            resolveReverseGeocode(pos2.coords.latitude, pos2.coords.longitude, onSuccess);
+          },
+          handleFailure,
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 180000 }
+        );
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }
     );
   }
 
@@ -437,6 +509,8 @@
     safeReadSession: safeReadSession,
     safeWriteSession: safeWriteSession,
     escapeHtml: escapeHtml,
+    normalizeIndianPhone: normalizeIndianPhone,
+    isValidIndianMobile: isValidIndianMobile,
     formatINR: formatINR,
     cloneDefaults: cloneDefaults,
     normalizeProduct: normalizeProduct,
