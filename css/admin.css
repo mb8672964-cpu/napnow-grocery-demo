@@ -1,6 +1,25 @@
+html,
+body.admin-page-body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 .admin-page-body {
   background: #f1f5f9;
   min-height: 100vh;
+}
+
+.dash-shell,
+.dash-main,
+.dash-card,
+.orders-table-wrap,
+.kpi-grid {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Password Gate Screen */

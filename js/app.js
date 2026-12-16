@@ -1639,7 +1639,37 @@
     window.addEventListener('hashchange', function () {
       if (window.location.hash === '#admin') {
         openAdminGate();
+      } else if (!el.adminLoginModal.hidden || !el.adminPanelModal.hidden) {
+        closeAllOverlays();
       }
+    });
+
+    const fullDashLink = el.adminPanelModal && el.adminPanelModal.querySelector('a[href="admin.html"]');
+    if (fullDashLink) {
+      fullDashLink.addEventListener('click', function () {
+        closeAllOverlays();
+      });
+    }
+
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+      closeAllOverlays();
+      document.body.style.overflow = '';
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      const fresh = S.loadPersistedState();
+      state.products = fresh.products;
+      state.orders = fresh.orders;
+      state.settings = fresh.settings;
+      state.adminPassword = fresh.adminPassword;
+      state.cart = fresh.cart;
+      state.selectedTier = fresh.selectedTier;
+      state.selectedLandmark = fresh.selectedLandmark;
+      state.customer = fresh.customer;
+      S.syncTierFees(state.settings);
+      rebuildProductMap();
+      renderAllInteractive();
     });
 
     el.togglePassVisBtn.addEventListener('click', function () {

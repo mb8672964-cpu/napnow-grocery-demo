@@ -36,17 +36,26 @@
 }
 
 html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
   font-family: var(--font-sans);
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .sr-only {
@@ -63,6 +72,7 @@ body {
 .container {
   width: 100%;
   max-width: 1240px;
+  min-width: 0;
   margin: 0 auto;
   padding: 0 16px;
 }
@@ -5070,5 +5080,69 @@ body.fk-app-theme {
   .fk-scallop-cutout {
     width: 104px;
     height: 110px;
+  }
+}
+
+
+/* Strict Mobile Viewport Containment (prevents grid/flex blowout & desktop zoom-out on back navigation) */
+.fk-app-header,
+.fk-app-header-inner,
+.fk-top-row,
+.fk-search-row,
+.fk-pill-search,
+.fk-header-tabs,
+.fk-app-main,
+.fk-app-carousel-sec,
+.fk-app-carousel,
+.fk-red-shelf-sec,
+.fk-red-shelf-card,
+.fk-suggested-sec,
+.fk-catalog-section,
+.fk-catalog-layout,
+.fk-sidebar,
+.fk-results-col,
+.fk-side-cats,
+.fk-sort-tabs,
+.fk-progress-bar-strip,
+.fk-prog-inner,
+.product-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fk-app-carousel-sec,
+.fk-red-shelf-sec,
+.fk-red-shelf-card,
+.fk-suggested-sec,
+.fk-catalog-section,
+.fk-sidebar,
+.fk-results-col {
+  overflow-x: hidden;
+}
+
+@media (max-width: 920px) {
+  .fk-catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .product-grid,
+  .fk-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fk-dock-wrap {
+    left: 8px;
+    right: 8px;
+    max-width: calc(100vw - 16px);
+  }
+  .form-row input,
+  .form-row select,
+  .form-row textarea {
+    font-size: 16px;
   }
 }
