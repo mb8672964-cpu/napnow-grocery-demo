@@ -3145,3 +3145,378 @@ body {
     content: "📦";
   }
 }
+
+
+/* ==========================================================================
+   Flipkart-Style Home Page Redesign & Live GPS Location UI
+   ========================================================================== */
+body.fk-theme {
+  background: #f1f3f6;
+}
+
+.fk-site-header {
+  background: #2874f0;
+  border-bottom: none;
+  color: #ffffff;
+}
+
+.fk-brand-wordmark {
+  color: #ffffff;
+  font-style: italic;
+}
+
+.fk-brand-wordmark span {
+  color: #ffe500;
+}
+
+.fk-plus-tag {
+  color: #e0ecff;
+  font-style: italic;
+}
+
+.fk-plus-tag span {
+  color: #ffe500;
+  font-weight: 800;
+}
+
+.fk-loc-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.fk-loc-pill:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #ffe500;
+}
+
+.fk-loc-pill .loc-eta {
+  color: #ffe500;
+}
+
+.fk-loc-pill .loc-area {
+  color: #ffffff;
+}
+
+.fk-search-wrap input {
+  background: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0 72px 0 14px;
+  height: 40px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.fk-search-wrap .search-clear {
+  right: 42px;
+}
+
+.fk-search-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #2874f0;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.fk-header-btn {
+  background: #ffffff;
+  color: #2874f0;
+  border: none;
+  height: 40px;
+}
+
+.fk-cart-btn {
+  background: #fb641b;
+  color: #ffffff;
+  height: 40px;
+}
+
+.fk-cart-btn:hover {
+  background: #e5530d;
+}
+
+.progress-strip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.gps-inline-btn {
+  border: 1px solid #2874f0;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gps-inline-btn:hover {
+  background: #dbeafe;
+}
+
+/* Flipkart Top Category Icon Strip */
+.fk-cat-strip-wrap {
+  margin-bottom: 14px;
+}
+
+.fk-cat-strip {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 12px 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.fk-cat-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.fk-cat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 82px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 10px;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.fk-cat-tile:hover {
+  background: #eff6ff;
+  transform: translateY(-1px);
+}
+
+.fk-cat-tile.active {
+  background: #eff6ff;
+}
+
+.fk-cat-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.fk-cat-tile.active .fk-cat-thumb {
+  border-color: #2874f0;
+  box-shadow: 0 0 0 2px rgba(40, 116, 240, 0.2);
+}
+
+.fk-cat-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fk-cat-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.fk-cat-tile.active .fk-cat-label {
+  color: #2874f0;
+}
+
+/* Flipkart Royal Blue Hero Card */
+.fk-hero-card {
+  background: radial-gradient(circle at 88% 18%, rgba(255, 229, 0, 0.24), transparent 48%),
+    linear-gradient(135deg, #2874f0 0%, #154bb8 100%);
+}
+
+/* Flipkart Horizontal Deals Shelf */
+.fk-shelf-section {
+  margin-top: 18px;
+}
+
+.fk-shelf-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.fk-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.fk-shelf-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.fk-shelf-head p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.fk-shelf-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(175px, 195px);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.fk-shelf-row .product-card {
+  box-shadow: none;
+}
+
+/* Flipkart-style green % OFF inline next to price */
+.price-inline-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.price-off-green {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0c831f;
+}
+
+/* Live GPS Button & Status Banner */
+.fk-step1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-live-gps {
+  border: 1.5px solid #2874f0;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-live-gps:hover {
+  background: #dbeafe;
+}
+
+.btn-live-gps:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.gps-status-banner {
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  color: #065f46;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gps-status-banner.error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+/* Flipkart Mobile Bottom Navigation Bar */
+.fk-bottom-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 46;
+  background: #ffffff;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px rgba(17, 24, 39, 0.08);
+  padding: 5px 4px;
+}
+
+.fk-bnav-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.fk-bnav-btn span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.fk-bnav-btn small {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fk-bnav-btn.active {
+  color: #2874f0;
+}
+
+@media (max-width: 680px) {
+  .fk-bottom-nav {
+    display: flex;
+  }
+  .mobile-cart-bar {
+    bottom: 62px;
+  }
+  body.fk-theme .main-content {
+    padding-bottom: 72px;
+  }
+  body.fk-theme.has-mobile-cart .main-content {
+    padding-bottom: 136px;
+  }
+  body.fk-theme .toast-container {
+    bottom: 66px;
+  }
+  body.fk-theme.has-mobile-cart .toast-container {
+    bottom: 128px;
+  }
+  .fk-shelf-row {
+    grid-auto-columns: minmax(156px, 168px);
+  }
+}

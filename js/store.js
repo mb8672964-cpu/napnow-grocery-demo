@@ -334,6 +334,94 @@
     );
   }
 
+  const HUB_COORDS = {
+    lat: 26.9987251,
+    lon: 83.2789658,
+    label: 'Campierganj Hub'
+  };
+
+  function calcDistanceKm(lat1, lon1, lat2, lon2) {
+    const toRad = function (d) { return (d * Math.PI) / 180; };
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function detectLiveLocation(onSuccess, onError) {
+    if (!navigator.geolocation) {
+      onError('GPS location is not supported on this browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const distKm = Math.round(calcDistanceKm(HUB_COORDS.lat, HUB_COORDS.lon, lat, lon) * 10) / 10;
+        const suggestedTier = distKm <= 4 ? 'zone_2_4' : 'zone_4_6';
+        const fallbackLabel = 'Live GPS (' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ')';
+
+        if (typeof fetch !== 'function') {
+          onSuccess({
+            lat: lat,
+            lon: lon,
+            distanceKm: distKm,
+            suggestedTier: suggestedTier,
+            areaLabel: fallbackLabel,
+            fullAddress: fallbackLabel + ' — ' + distKm + ' km from Campierganj Hub'
+          });
+          return;
+        }
+
+        const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+          encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
+
+        fetch(url, { headers: { Accept: 'application/json' } })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            const addr = (data && data.address) || {};
+            const areaParts = [
+              addr.suburb || addr.neighbourhood || addr.road || addr.village || addr.town || addr.city,
+              addr.county || addr.state_district || addr.state
+            ].filter(Boolean);
+            const shortArea = areaParts[0] || fallbackLabel;
+            const fullAddress = (data && data.display_name) ? data.display_name : areaParts.join(', ') || fallbackLabel;
+
+            onSuccess({
+              lat: lat,
+              lon: lon,
+              distanceKm: distKm,
+              suggestedTier: suggestedTier,
+              areaLabel: shortArea,
+              fullAddress: fullAddress
+            });
+          })
+          .catch(function () {
+            onSuccess({
+              lat: lat,
+              lon: lon,
+              distanceKm: distKm,
+              suggestedTier: suggestedTier,
+              areaLabel: fallbackLabel,
+              fullAddress: fallbackLabel + ' — ' + distKm + ' km from Campierganj Hub'
+            });
+          });
+      },
+      function (err) {
+        if (err && err.code === 1) {
+          onError('Location permission denied. Please allow GPS access or select an area manually.');
+        } else {
+          onError('Could not fetch live GPS location. Please choose a Campierganj landmark.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
   function subscribeToSync(callback) {
     window.addEventListener('storage', function (e) {
       if (e.key === STORAGE_KEY) {
@@ -343,6 +431,7 @@
   }
 
   global.NapNowStore = {
+    HUB_COORDS: HUB_COORDS,
     STORAGE_KEY: STORAGE_KEY,
     ADMIN_SESSION_KEY: ADMIN_SESSION_KEY,
     safeReadSession: safeReadSession,
@@ -363,6 +452,8 @@
     exportOrdersCsv: exportOrdersCsv,
     compressImageFile: compressImageFile,
     renderProductImgHtml: renderProductImgHtml,
+    calcDistanceKm: calcDistanceKm,
+    detectLiveLocation: detectLiveLocation,
     subscribeToSync: subscribeToSync
   };
 })(window);

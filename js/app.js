@@ -1,6 +1,7 @@
 /**
- * NapNow Storefront Controller (index.html)
- * Synced live with Partner Dashboard (admin.html) via shared NapNowStore
+ * NapNow Flipkart-Style Storefront Controller (index.html)
+ * Features: Flipkart Home Layout, Live GPS Location & Distance Tiers, 3-Step Checkout,
+ * Printable Order Sheet, My Orders, and Hidden Admin Access (#admin / 3-tap / Ctrl+Shift+A)
  */
 (function () {
   'use strict';
@@ -28,6 +29,7 @@
     search: '',
     selectedTier: persisted.selectedTier,
     selectedLandmark: persisted.selectedLandmark,
+    liveGpsInfo: null,
     customer: persisted.customer,
     fkStep: 1,
     activeProductId: null,
@@ -60,6 +62,12 @@
     secretAdminTrigger: document.getElementById('secretAdminTrigger'),
     headerLocationText: document.getElementById('headerLocationText'),
     locationTrigger: document.getElementById('locationTrigger'),
+    headerLiveGpsBtn: document.getElementById('headerLiveGpsBtn'),
+    heroLiveGpsBtn: document.getElementById('heroLiveGpsBtn'),
+    modalLiveGpsBtn: document.getElementById('modalLiveGpsBtn'),
+    checkoutLiveGpsBtn: document.getElementById('checkoutLiveGpsBtn'),
+    modalGpsStatus: document.getElementById('modalGpsStatus'),
+    checkoutGpsStatus: document.getElementById('checkoutGpsStatus'),
     searchInput: document.getElementById('searchInput'),
     searchClear: document.getElementById('searchClear'),
     storeStatusPill: document.getElementById('storeStatusPill'),
@@ -75,6 +83,9 @@
     loadSampleCartBtn: document.getElementById('loadSampleCartBtn'),
     openZoneModalHero: document.getElementById('openZoneModalHero'),
     jumpDairyBtn: document.getElementById('jumpDairyBtn'),
+    fkTopCategories: document.getElementById('fkTopCategories'),
+    dealsShelfRow: document.getElementById('dealsShelfRow'),
+    viewAllDealsBtn: document.getElementById('viewAllDealsBtn'),
     categoryPills: document.getElementById('categoryPills'),
     filterChips: document.getElementById('filterChips'),
     sortSelect: document.getElementById('sortSelect'),
@@ -92,6 +103,7 @@
     mobileCartCount: document.getElementById('mobileCartCount'),
     mobileCartTotal: document.getElementById('mobileCartTotal'),
     mobileCartBtn: document.getElementById('mobileCartBtn'),
+    fkBottomNav: document.getElementById('fkBottomNav'),
     backdrop: document.getElementById('backdrop'),
     cartDrawer: document.getElementById('cartDrawer'),
     closeCartBtn: document.getElementById('closeCartBtn'),
@@ -258,6 +270,69 @@
     }
   }
 
+  // Live GPS Detection
+  function setGpsButtonsLoading(loading) {
+    [el.headerLiveGpsBtn, el.heroLiveGpsBtn, el.modalLiveGpsBtn, el.checkoutLiveGpsBtn].forEach(function (btn) {
+      if (!btn) return;
+      if (loading) {
+        btn.setAttribute('data-prev-text', btn.textContent);
+        btn.textContent = '📡 Detecting GPS...';
+        btn.disabled = true;
+      } else {
+        const prev = btn.getAttribute('data-prev-text');
+        if (prev) btn.textContent = prev;
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function renderGpsStatusBanner(msg, isError) {
+    [el.modalGpsStatus, el.checkoutGpsStatus].forEach(function (box) {
+      if (!box) return;
+      if (!msg) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      box.classList.toggle('error', Boolean(isError));
+      box.textContent = msg;
+    });
+  }
+
+  function triggerLiveLocation(fromCheckout) {
+    setGpsButtonsLoading(true);
+    renderGpsStatusBanner('Requesting live GPS location from your device...', false);
+
+    S.detectLiveLocation(
+      function (res) {
+        setGpsButtonsLoading(false);
+        state.liveGpsInfo = res;
+        state.selectedLandmark = res.areaLabel + ' (' + res.distanceKm + ' km)';
+        if (state.selectedTier !== 'launch') {
+          state.selectedTier = res.suggestedTier;
+        }
+        if (fromCheckout || !state.customer.address) {
+          state.customer.address = res.fullAddress;
+          el.custAddress.value = res.fullAddress;
+        }
+        persistState(false);
+        renderAllInteractive();
+
+        const rangeNote = res.distanceKm <= 6
+          ? 'Within 6 KM Campierganj delivery zone (' + (res.distanceKm <= 4 ? '2–4 KM tier' : '4–6 KM tier') + ').'
+          : 'Distance ~' + res.distanceKm + ' km from Campierganj Hub (extended area — confirm via WhatsApp).';
+
+        renderGpsStatusBanner('📍 Live Location: ' + res.areaLabel + ' • ' + rangeNote, false);
+        showToast('📍 Location set: ' + res.areaLabel + ' (' + res.distanceKm + ' km)');
+      },
+      function (errMsg) {
+        setGpsButtonsLoading(false);
+        renderGpsStatusBanner(errMsg, true);
+        showToast(errMsg);
+      }
+    );
+  }
+
   function updateCartQty(productId, delta) {
     const product = productMap[productId];
     if (!product) return;
@@ -298,6 +373,41 @@
     );
   }
 
+  function renderProductCardHtml(p) {
+    const qty = state.cart[p.id] || 0;
+    const mrp = p.mrp || p.price;
+    const discountPct = mrp > p.price ? Math.round(((mrp - p.price) / mrp) * 100) : 0;
+    const soldOut = p.status === 'sold_out';
+    return (
+      '<article class="product-card' + (soldOut ? ' is-sold-out' : '') + '" data-product-card="' + S.escapeHtml(p.id) + '">' +
+        '<button type="button" class="product-art-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '" aria-label="View ' + S.escapeHtml(p.name) + '">' +
+          S.renderProductImgHtml(p, 'product-photo') +
+          (discountPct > 0 && !soldOut ? '<span class="discount-tag">' + discountPct + '% OFF</span>' : '') +
+          (!soldOut ? '<span class="eta-tag">⚡ 30–60m</span>' : '') +
+          (soldOut ? '<div class="sold-out-overlay"><span class="sold-out-stamp">SOLD OUT</span></div>' : '') +
+        '</button>' +
+        '<div class="product-meta">' +
+          '<span class="product-badge">' + S.escapeHtml(p.badge || 'Fresh') + '</span>' +
+          '<span class="rating-pill">' + S.escapeHtml(p.rating || '4.5') + ' ★</span>' +
+        '</div>' +
+        '<button type="button" class="product-title-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '">' +
+          S.escapeHtml(p.name) +
+        '</button>' +
+        '<div class="product-unit">' + S.escapeHtml(p.unit) + ' • <span class="rating-count">(' + S.escapeHtml(p.reviews || 84) + ')</span></div>' +
+        '<div class="product-bottom">' +
+          '<div class="price-wrap">' +
+            '<div class="price-inline-row">' +
+              '<span class="price-now">' + S.formatINR(p.price) + '</span>' +
+              (discountPct > 0 ? '<span class="price-off-green">' + discountPct + '% off</span>' : '') +
+            '</div>' +
+            (mrp > p.price ? '<span class="price-mrp">' + S.formatINR(mrp) + '</span>' : '') +
+          '</div>' +
+          renderStepperHtml(p, qty) +
+        '</div>' +
+      '</article>'
+    );
+  }
+
   function getVisibleProducts() {
     return state.products.filter(function (p) {
       return p.status !== 'hidden';
@@ -328,6 +438,37 @@
       });
     }
     return list;
+  }
+
+  const CAT_THUMBS = {
+    grocery: 'assets/products/gr-atta.jpg',
+    fruits: 'assets/products/fr-apple.jpg',
+    vegetables: 'assets/products/vg-tomato.jpg',
+    dairy: 'assets/products/dy-milk.jpg',
+    bakery: 'assets/products/bk-muffin.jpg',
+    stationery: 'assets/products/st-notebook.jpg'
+  };
+
+  function renderTopCategoriesStrip() {
+    el.fkTopCategories.innerHTML = DATA.CATEGORIES.map(function (cat) {
+      const thumb = CAT_THUMBS[cat.id];
+      const active = state.category === cat.id ? ' active' : '';
+      return (
+        '<button type="button" class="fk-cat-tile' + active + '" data-top-cat="' + cat.id + '">' +
+          '<span class="fk-cat-thumb">' +
+            (thumb ? '<img src="' + thumb + '" alt="' + S.escapeHtml(cat.name) + '" />' : '<span>' + cat.icon + '</span>') +
+          '</span>' +
+          '<span class="fk-cat-label">' + S.escapeHtml(cat.name) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderDealsShelf() {
+    const deals = getVisibleProducts().filter(function (p) {
+      return p.status === 'live' && Array.isArray(p.tags) && p.tags.indexOf('bestseller') !== -1;
+    }).slice(0, 8);
+    el.dealsShelfRow.innerHTML = deals.map(renderProductCardHtml).join('');
   }
 
   function renderCategories() {
@@ -366,41 +507,11 @@
     }
 
     el.emptyCatalog.hidden = true;
-    el.productGrid.innerHTML = list.map(function (p) {
-      const qty = state.cart[p.id] || 0;
-      const mrp = p.mrp || p.price;
-      const discountPct = mrp > p.price ? Math.round(((mrp - p.price) / mrp) * 100) : 0;
-      const soldOut = p.status === 'sold_out';
-      return (
-        '<article class="product-card' + (soldOut ? ' is-sold-out' : '') + '" data-product-card="' + S.escapeHtml(p.id) + '">' +
-          '<button type="button" class="product-art-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '" aria-label="View ' + S.escapeHtml(p.name) + '">' +
-            S.renderProductImgHtml(p, 'product-photo') +
-            (discountPct > 0 && !soldOut ? '<span class="discount-tag">' + discountPct + '% OFF</span>' : '') +
-            (!soldOut ? '<span class="eta-tag">⚡ 30–60m</span>' : '') +
-            (soldOut ? '<div class="sold-out-overlay"><span class="sold-out-stamp">SOLD OUT</span></div>' : '') +
-          '</button>' +
-          '<div class="product-meta">' +
-            '<span class="product-badge">' + S.escapeHtml(p.badge || 'Fresh') + '</span>' +
-            '<span class="rating-pill">' + S.escapeHtml(p.rating || '4.5') + ' ★</span>' +
-          '</div>' +
-          '<button type="button" class="product-title-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '">' +
-            S.escapeHtml(p.name) +
-          '</button>' +
-          '<div class="product-unit">' + S.escapeHtml(p.unit) + ' • <span class="rating-count">(' + S.escapeHtml(p.reviews || 84) + ')</span></div>' +
-          '<div class="product-bottom">' +
-            '<div class="price-wrap">' +
-              '<span class="price-now">' + S.formatINR(p.price) + '</span>' +
-              (mrp > p.price ? '<span class="price-mrp">' + S.formatINR(mrp) + '</span>' : '') +
-            '</div>' +
-            renderStepperHtml(p, qty) +
-          '</div>' +
-        '</article>'
-      );
-    }).join('');
+    el.productGrid.innerHTML = list.map(renderProductCardHtml).join('');
   }
 
   function renderProgressAndHeader(totals) {
-    el.headerLocationText.textContent = state.selectedLandmark + ' (' + totals.tier.shortLabel + ')';
+    el.headerLocationText.textContent = state.selectedLandmark;
     el.myOrdersCount.textContent = state.orders.length;
     el.infoRate24.textContent = S.formatINR(state.settings.fee24);
     el.infoRate46.textContent = S.formatINR(state.settings.fee46);
@@ -409,11 +520,11 @@
     el.infoWaLink.textContent = '💬 Order WhatsApp: +' + state.settings.whatsappNumber;
 
     if (totals.itemCount === 0) {
-      el.headerCartSummary.textContent = 'My Cart';
+      el.headerCartSummary.textContent = 'Cart';
       el.mobileCartBar.hidden = true;
       document.body.classList.remove('has-mobile-cart');
     } else {
-      el.headerCartSummary.textContent = totals.itemCount + (totals.itemCount === 1 ? ' item • ' : ' items • ') + S.formatINR(totals.grandTotal);
+      el.headerCartSummary.textContent = totals.itemCount + ' • ' + S.formatINR(totals.grandTotal);
       el.mobileCartBar.hidden = false;
       el.mobileCartCount.textContent = totals.itemCount + (totals.itemCount === 1 ? ' item' : ' items') + (totals.deliveryFee === 0 ? ' • FREE Delivery' : ' • +' + S.formatINR(totals.deliveryFee) + ' delivery');
       el.mobileCartTotal.textContent = S.formatINR(totals.grandTotal);
@@ -429,18 +540,18 @@
       pct = 100;
       unlocked = true;
       htmlMsg = '🎉 <strong>Launch Offer Active:</strong> First 5 Orders get <strong>FREE Delivery</strong>!';
-      el.toggleOfferModeBtn.textContent = 'Test ' + S.formatINR(minFree) + ' Delivery Tier';
+      el.toggleOfferModeBtn.textContent = 'Test ' + S.formatINR(minFree) + ' Tier';
     } else if (totals.unlockedByAmount) {
       pct = 100;
       unlocked = true;
-      htmlMsg = '🎁 <strong>FREE Delivery Unlocked!</strong> You saved ' + S.formatINR(totals.tier.fee) + ' on your ' + S.formatINR(minFree) + '+ order (within 6 KM).';
+      htmlMsg = '🎁 <strong>FREE Delivery Unlocked!</strong> Saved ' + S.formatINR(totals.tier.fee) + ' on ' + S.formatINR(minFree) + '+ order.';
       el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
     } else if (totals.itemCount === 0) {
       pct = 0;
-      htmlMsg = '🚚 Delivery: <strong>' + S.formatINR(state.settings.fee24) + ' (2–4 KM)</strong> • <strong>' + S.formatINR(state.settings.fee46) + ' (4–6 KM)</strong> • <strong>FREE on ' + S.formatINR(minFree) + '+</strong>!';
+      htmlMsg = '🚚 Delivery: <strong>' + S.formatINR(state.settings.fee24) + ' (2–4 KM)</strong> • <strong>' + S.formatINR(state.settings.fee46) + ' (4–6 KM)</strong> • <strong>FREE on ' + S.formatINR(minFree) + '+</strong>';
       el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
     } else {
-      htmlMsg = 'Add <strong>' + S.formatINR(totals.amountRemaining) + '</strong> more for <strong>FREE Delivery</strong> (saves ' + S.formatINR(totals.tier.fee) + ' • within 6 KM)';
+      htmlMsg = 'Add <strong>' + S.formatINR(totals.amountRemaining) + '</strong> more for <strong>FREE Delivery</strong> (saves ' + S.formatINR(totals.tier.fee) + ')';
       el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
     }
 
@@ -554,9 +665,15 @@
       );
     }).join('');
 
-    el.custLandmark.innerHTML = DATA.LANDMARKS.map(function (lm) {
-      const selected = state.selectedLandmark === lm.name ? ' selected' : '';
-      return '<option value="' + S.escapeHtml(lm.name) + '"' + selected + '>' + S.escapeHtml(lm.name) + '</option>';
+    const landmarkNames = DATA.LANDMARKS.map(function (lm) { return lm.name; });
+    const options = landmarkNames.slice();
+    if (state.selectedLandmark && options.indexOf(state.selectedLandmark) === -1) {
+      options.unshift(state.selectedLandmark);
+    }
+
+    el.custLandmark.innerHTML = options.map(function (name) {
+      const selected = state.selectedLandmark === name ? ' selected' : '';
+      return '<option value="' + S.escapeHtml(name) + '"' + selected + '>' + S.escapeHtml(name) + '</option>';
     }).join('');
   }
 
@@ -612,6 +729,8 @@
 
   function renderAllInteractive() {
     const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
+    renderTopCategoriesStrip();
+    renderDealsShelf();
     renderCategories();
     renderCatalog();
     renderProgressAndHeader(totals);
@@ -627,7 +746,6 @@
     }
   }
 
-  // Overlays
   function closeAllOverlays() {
     el.cartDrawer.hidden = true;
     el.flipkartCheckoutModal.hidden = true;
@@ -682,7 +800,6 @@
     showToast('Loaded sample Campierganj basket!');
   }
 
-  // Flipkart 3-Step Checkout Logic
   function clearValidationErrors() {
     [el.custName, el.custPhone, el.custAddress].forEach(function (input) {
       input.closest('.form-row').classList.remove('invalid');
@@ -928,7 +1045,6 @@
     ta.remove();
   }
 
-  // Hidden Admin Access & Studio Logic
   function openAdminGate() {
     if (state.adminUnlocked) {
       openAdminStudio();
@@ -1096,6 +1212,14 @@
         return;
       }
 
+      const topCatBtn = e.target.closest('[data-top-cat]');
+      if (topCatBtn) {
+        state.category = topCatBtn.getAttribute('data-top-cat');
+        renderAllInteractive();
+        document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
       const catBtn = e.target.closest('[data-cat]');
       if (catBtn) {
         state.category = catBtn.getAttribute('data-cat');
@@ -1123,6 +1247,27 @@
         persistState(false);
         renderAllInteractive();
         showToast('Area set to ' + state.selectedLandmark);
+        return;
+      }
+
+      const bnavBtn = e.target.closest('[data-bnav]');
+      if (bnavBtn) {
+        const dest = bnavBtn.getAttribute('data-bnav');
+        Array.prototype.forEach.call(el.fkBottomNav.querySelectorAll('.fk-bnav-btn'), function (b) {
+          b.classList.toggle('active', b === bnavBtn);
+        });
+        if (dest === 'home') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (dest === 'categories') {
+          document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+        } else if (dest === 'location') {
+          openModal(el.locationModal);
+        } else if (dest === 'orders') {
+          renderMyOrdersModal();
+          openModal(el.myOrdersModal);
+        } else if (dest === 'cart') {
+          openCartDrawer();
+        }
         return;
       }
 
@@ -1259,6 +1404,16 @@
     el.resetFiltersBtn.addEventListener('click', resetAllFilters);
     el.emptyResetBtn.addEventListener('click', resetAllFilters);
 
+    el.viewAllDealsBtn.addEventListener('click', function () {
+      state.category = 'all';
+      state.filterTag = 'bestseller';
+      Array.prototype.forEach.call(el.filterChips.querySelectorAll('.chip'), function (c) {
+        c.classList.toggle('active', c.getAttribute('data-filter') === 'bestseller');
+      });
+      renderAllInteractive();
+      document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
     el.toggleOfferModeBtn.addEventListener('click', function () {
       state.selectedTier = state.selectedTier === 'launch' ? 'zone_2_4' : 'launch';
       persistState(false);
@@ -1267,6 +1422,12 @@
         ? 'Applied First 5 Orders FREE Delivery Offer!'
         : 'Switched to standard distance pricing');
     });
+
+    // Live GPS Buttons
+    el.headerLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(false); });
+    el.heroLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(false); });
+    el.modalLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(false); });
+    el.checkoutLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(true); });
 
     el.locationTrigger.addEventListener('click', function () { openModal(el.locationModal); });
     el.openZoneModalHero.addEventListener('click', function () { openModal(el.locationModal); });
@@ -1333,7 +1494,7 @@
       showToast('Ready for your next NapNow order!');
     });
 
-    // Hidden Admin Triggers
+    // Hidden Admin Triggers (3-tap v1.0, 5-tap footer logo, Ctrl+Shift+A, #admin URL hash)
     el.secretAdminTrigger.addEventListener('click', function () {
       secretDotTaps += 1;
       clearTimeout(secretDotTimer);
@@ -1358,6 +1519,12 @@
       if (e.key === 'Escape') closeAllOverlays();
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
+        openAdminGate();
+      }
+    });
+
+    window.addEventListener('hashchange', function () {
+      if (window.location.hash === '#admin') {
         openAdminGate();
       }
     });
@@ -1481,7 +1648,6 @@
       renderAllInteractive();
     });
 
-    // Live cross-tab sync with admin.html
     S.subscribeToSync(function (fresh) {
       state.products = fresh.products;
       state.orders = fresh.orders;
@@ -1500,6 +1666,9 @@
     populateFormFromState();
     renderAllInteractive();
     bindEvents();
+    if (window.location.hash === '#admin' || window.location.search.indexOf('admin=1') !== -1) {
+      openAdminGate();
+    }
   }
 
   init();
