@@ -209,35 +209,6 @@
     openWishlistFromOrders: document.getElementById('openWishlistFromOrders'),
     openLocFromOrders: document.getElementById('openLocFromOrders'),
     myOrdersList: document.getElementById('myOrdersList'),
-    customerLoginModal: document.getElementById('customerLoginModal'),
-    custLoginModePill: document.getElementById('custLoginModePill'),
-    loginMethodTabs: document.getElementById('loginMethodTabs'),
-    custLoginPhonePanel: document.getElementById('custLoginPhonePanel'),
-    custLoginEmailPanel: document.getElementById('custLoginEmailPanel'),
-    custLoginStep1: document.getElementById('custLoginStep1'),
-    custLoginStep2: document.getElementById('custLoginStep2'),
-    loginNameInput: document.getElementById('loginNameInput'),
-    loginPhoneInput: document.getElementById('loginPhoneInput'),
-    errLoginName: document.getElementById('errLoginName'),
-    errLoginPhone: document.getElementById('errLoginPhone'),
-    loginSendOtpBtn: document.getElementById('loginSendOtpBtn'),
-    loginGoogleBtn: document.getElementById('loginGoogleBtn'),
-    loginPhonePreview: document.getElementById('loginPhonePreview'),
-    loginEditPhoneBtn: document.getElementById('loginEditPhoneBtn'),
-    loginOtpBanner: document.getElementById('loginOtpBanner'),
-    loginOtpInput: document.getElementById('loginOtpInput'),
-    errLoginOtp: document.getElementById('errLoginOtp'),
-    loginVerifyOtpBtn: document.getElementById('loginVerifyOtpBtn'),
-    loginResendOtpBtn: document.getElementById('loginResendOtpBtn'),
-    loginEmailNameRow: document.getElementById('loginEmailNameRow'),
-    loginEmailNameInput: document.getElementById('loginEmailNameInput'),
-    loginEmailInput: document.getElementById('loginEmailInput'),
-    loginEmailPassInput: document.getElementById('loginEmailPassInput'),
-    errLoginEmailName: document.getElementById('errLoginEmailName'),
-    errLoginEmail: document.getElementById('errLoginEmail'),
-    errLoginEmailPass: document.getElementById('errLoginEmailPass'),
-    loginEmailSubmitBtn: document.getElementById('loginEmailSubmitBtn'),
-    loginForgotPassBtn: document.getElementById('loginForgotPassBtn'),
 
     // Order Confirmation & Printable Sheet Modal
     orderModal: document.getElementById('orderModal'),
@@ -683,13 +654,27 @@
     return Boolean(state.authUser && (S.isValidIndianMobile(state.authUser.phone) || state.authUser.email));
   }
 
+  function getCurrentUserOrders() {
+    if (!isCustomerLoggedIn()) return [];
+    const myPhone = state.authUser.phone ? S.normalizeIndianPhone(state.authUser.phone) : '';
+    return state.orders.filter(function (o) {
+      if (o.uid && o.uid === state.authUser.uid) return true;
+      if (myPhone && S.normalizeIndianPhone(o.phone) === myPhone) return true;
+      return o.source === 'Storefront' && !o.uid;
+    });
+  }
+
   function renderProgressAndHeader(totals) {
     el.headerLocationText.textContent = (state.savedLocation && state.savedLocation.areaLabel)
       ? state.savedLocation.areaLabel
       : state.selectedLandmark;
-    el.myOrdersCount.textContent = state.orders.length;
 
     const loggedIn = isCustomerLoggedIn();
+    const userOrderCount = getCurrentUserOrders().length;
+    el.myOrdersCount.textContent = loggedIn ? userOrderCount : '';
+    el.myOrdersCount.hidden = !loggedIn;
+    const pillSep = el.myOrdersTrigger && el.myOrdersTrigger.querySelector('.fk-pill-sep');
+    if (pillSep) pillSep.hidden = !loggedIn;
     const firstName = loggedIn ? String(state.authUser.name || 'User').trim().split(/\s+/)[0].slice(0, 10) : '';
     if (el.headerAuthLabel) {
       el.headerAuthLabel.textContent = loggedIn ? firstName + ' ✓' : 'Login';
@@ -964,11 +949,22 @@
 
   function renderMyOrdersModal() {
     renderAccountProfileCard();
-    if (state.orders.length === 0) {
-      el.myOrdersList.innerHTML = '<div style="text-align:center;padding:28px;color:#6b7280">You haven’t placed any orders yet.</div>';
+    if (!isCustomerLoggedIn()) {
+      el.myOrdersList.innerHTML =
+        '<div style="text-align:center;padding:24px 16px;color:#475569;border:1px dashed #cbd5e1;border-radius:12px">' +
+          '<strong>Your Orders Appear Here</strong>' +
+          '<p style="margin:6px 0 0;font-size:12.5px">Sign in on the dedicated NapNow Login page to track live orders &amp; view invoices.</p>' +
+        '</div>';
       return;
     }
-    el.myOrdersList.innerHTML = '<div class="my-orders-stack">' + state.orders.map(function (o) {
+
+    const userOrders = getCurrentUserOrders();
+
+    if (userOrders.length === 0) {
+      el.myOrdersList.innerHTML = '<div style="text-align:center;padding:28px;color:#6b7280">No orders placed yet. Add groceries &amp; place your first order!</div>';
+      return;
+    }
+    el.myOrdersList.innerHTML = '<div class="my-orders-stack">' + userOrders.map(function (o) {
       const itemsText = o.items.map(function (it) { return it.name + ' ×' + it.qty; }).join(', ');
       return (
         '<div class="my-order-card">' +
@@ -1017,7 +1013,6 @@
     el.productModal.hidden = true;
     el.wishlistModal.hidden = true;
     el.myOrdersModal.hidden = true;
-    if (el.customerLoginModal) el.customerLoginModal.hidden = true;
     el.orderModal.hidden = true;
     el.adminLoginModal.hidden = true;
     el.adminPanelModal.hidden = true;
@@ -1192,139 +1187,10 @@
     if (stepNum >= 2) renderFlipkartSummary(totals);
   }
 
-  function clearLoginErrors() {
-    [
-      el.loginNameInput, el.loginPhoneInput, el.loginOtpInput,
-      el.loginEmailNameInput, el.loginEmailInput, el.loginEmailPassInput
-    ].forEach(function (inp) {
-      if (inp && inp.closest('.form-row')) {
-        inp.closest('.form-row').classList.remove('invalid');
-      }
-    });
-    if (el.errLoginName) el.errLoginName.textContent = '';
-    if (el.errLoginPhone) el.errLoginPhone.textContent = '';
-    if (el.errLoginOtp) el.errLoginOtp.textContent = '';
-    if (el.errLoginEmailName) el.errLoginEmailName.textContent = '';
-    if (el.errLoginEmail) el.errLoginEmail.textContent = '';
-    if (el.errLoginEmailPass) el.errLoginEmailPass.textContent = '';
-  }
-
-  function switchLoginTab(tab) {
-    state.loginTab = tab === 'email' ? 'email' : 'phone';
-    clearLoginErrors();
-    if (el.loginMethodTabs) {
-      Array.prototype.forEach.call(el.loginMethodTabs.querySelectorAll('.fk-login-tab'), function (b) {
-        b.classList.toggle('active', b.getAttribute('data-login-tab') === state.loginTab);
-      });
-    }
-    if (el.custLoginPhonePanel) el.custLoginPhonePanel.hidden = state.loginTab !== 'phone';
-    if (el.custLoginEmailPanel) el.custLoginEmailPanel.hidden = state.loginTab !== 'email';
-  }
-
-  function switchEmailAuthMode(mode) {
-    state.emailMode = mode === 'signup' ? 'signup' : 'signin';
-    clearLoginErrors();
-    if (el.custLoginEmailPanel) {
-      Array.prototype.forEach.call(el.custLoginEmailPanel.querySelectorAll('.fk-email-mode-btn'), function (b) {
-        b.classList.toggle('active', b.getAttribute('data-email-mode') === state.emailMode);
-      });
-    }
-    const isSignup = state.emailMode === 'signup';
-    if (el.loginEmailNameRow) el.loginEmailNameRow.hidden = !isSignup;
-    if (el.loginEmailSubmitBtn) {
-      el.loginEmailSubmitBtn.textContent = isSignup ? 'Create Account with Email' : 'Sign In with Email';
-    }
-    if (el.loginEmailPassInput) {
-      el.loginEmailPassInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
-    }
-    if (el.loginForgotPassBtn) el.loginForgotPassBtn.hidden = isSignup;
-  }
-
   function openCustomerLoginModal(pendingAction) {
-    state.pendingOrderAction = pendingAction || null;
-    clearLoginErrors();
-    switchLoginTab('phone');
-    switchEmailAuthMode('signin');
-    el.custLoginStep1.hidden = false;
-    el.custLoginStep2.hidden = true;
-    el.loginOtpInput.value = '';
-    el.loginNameInput.value = (state.authUser && state.authUser.name) || state.customer.name || '';
-    el.loginPhoneInput.value = (state.authUser && state.authUser.phone) || state.customer.phone || '';
-    el.custLoginModePill.textContent = FB.isConfigured()
-      ? 'FIREBASE LIVE AUTH • VERIFIED SIGN IN'
-      : 'NAPNOW ACCOUNT • SECURE SIGN IN';
-    openModal(el.customerLoginModal);
-    setTimeout(function () {
-      if (el.loginNameInput.value.trim().length < 2) {
-        el.loginNameInput.focus();
-      } else {
-        el.loginPhoneInput.focus();
-      }
-    }, 60);
-  }
-
-  function showLoginOtpStep(name, phone10, codeOrNull, viaFirebase) {
-    state.loginPendingName = name;
-    state.loginPendingPhone = phone10;
-    state.loginUsingFirebaseOtp = Boolean(viaFirebase);
-    state.loginExpectedOtp = codeOrNull || '';
-    el.custLoginStep1.hidden = true;
-    el.custLoginStep2.hidden = false;
-    el.loginPhonePreview.textContent = '+91 ' + phone10;
-    el.loginOtpInput.value = '';
-    el.errLoginOtp.textContent = '';
-    if (viaFirebase) {
-      el.loginOtpBanner.innerHTML = '📩 <strong>Real SMS OTP sent</strong> via Firebase Phone Auth to +91 ' + S.escapeHtml(phone10) + '.';
-    } else {
-      el.loginOtpBanner.innerHTML =
-        '🔐 <strong>Verification Code: <code class="fk-otp-chip">' + S.escapeHtml(codeOrNull) + '</code></strong>' +
-        '<br><small>Preview Verification Mode (zero fake SMS). Connect Firebase Auth in <code>js/firebase-config.js</code> for live SMS OTP.</small>';
-    }
-    setTimeout(function () { el.loginOtpInput.focus(); }, 60);
-  }
-
-  function completeCustomerLogin(userObj) {
-    const cleanPhone = S.isValidIndianMobile(userObj.phone)
-      ? S.normalizeIndianPhone(userObj.phone)
-      : (S.isValidIndianMobile(state.customer.phone) ? S.normalizeIndianPhone(state.customer.phone) : '');
-    const fallbackName = userObj.name || (userObj.email ? userObj.email.split('@')[0] : 'Customer');
-    state.authUser = {
-      uid: userObj.uid || ('local-' + (cleanPhone || Date.now())),
-      name: fallbackName,
-      phone: cleanPhone,
-      email: userObj.email || '',
-      provider: userObj.provider || 'mobile',
-      verifiedAt: new Date().toISOString(),
-      isDemoVerified: !FB.isConfigured()
-    };
-    state.customer.name = state.authUser.name;
-    if (cleanPhone) state.customer.phone = cleanPhone;
-    if (state.savedLocation && state.savedLocation.fullAddress) {
-      state.customer.address = state.savedLocation.fullAddress;
-    }
-
-    if (FB.isConfigured() && state.authUser.uid) {
-      FB.saveUserProfile(state.authUser.uid, {
-        name: state.authUser.name,
-        phone: cleanPhone,
-        email: state.authUser.email,
-        savedLocation: state.savedLocation || null
-      });
-    }
-
-    persistState(false);
-    renderAllInteractive();
     closeAllOverlays();
-    showToast('✓ Signed in as ' + state.authUser.name);
-
-    const resume = state.pendingOrderAction;
-    state.pendingOrderAction = null;
-    if (resume === 'checkout') {
-      openFlipkartCheckout();
-    } else if (resume === 'account') {
-      renderMyOrdersModal();
-      openModal(el.myOrdersModal);
-    }
+    const dest = pendingAction ? ('?next=' + encodeURIComponent(pendingAction)) : '';
+    window.location.href = 'login.html' + dest;
   }
 
   function logoutCustomer() {
@@ -1976,6 +1842,10 @@
     el.pmChangeLocBtn.addEventListener('click', function () { openModal(el.locationModal); });
 
     el.myOrdersTrigger.addEventListener('click', function () {
+      if (!isCustomerLoggedIn()) {
+        openCustomerLoginModal('account');
+        return;
+      }
       renderMyOrdersModal();
       openModal(el.myOrdersModal);
     });
@@ -2023,245 +1893,6 @@
     if (el.checkoutSwitchAccountBtn) {
       el.checkoutSwitchAccountBtn.addEventListener('click', function () {
         openCustomerLoginModal('checkout');
-      });
-    }
-
-    if (el.custLoginStep1) {
-      el.custLoginStep1.addEventListener('submit', function (e) {
-        e.preventDefault();
-        clearLoginErrors();
-        const name = el.loginNameInput.value.trim();
-        const rawPhone = el.loginPhoneInput.value.trim();
-        const phone10 = S.normalizeIndianPhone(rawPhone);
-        let ok = true;
-
-        if (name.length < 2) {
-          el.loginNameInput.closest('.form-row').classList.add('invalid');
-          el.errLoginName.textContent = 'Enter your full name.';
-          ok = false;
-        }
-        if (!S.isValidIndianMobile(rawPhone)) {
-          el.loginPhoneInput.closest('.form-row').classList.add('invalid');
-          el.errLoginPhone.textContent = 'Enter a valid 10-digit Indian mobile number (6–9).';
-          ok = false;
-        }
-        if (!ok) return;
-
-        if (FB.isConfigured()) {
-          el.loginSendOtpBtn.disabled = true;
-          el.loginSendOtpBtn.textContent = 'Sending OTP...';
-          FB.sendPhoneOtp(phone10, 'recaptcha-container')
-            .then(function () {
-              el.loginSendOtpBtn.disabled = false;
-              el.loginSendOtpBtn.textContent = 'Continue → Verify Mobile';
-              showLoginOtpStep(name, phone10, null, true);
-            })
-            .catch(function (err) {
-              el.loginSendOtpBtn.disabled = false;
-              el.loginSendOtpBtn.textContent = 'Continue → Verify Mobile';
-              el.errLoginPhone.textContent = (err && err.message) || 'Could not send Firebase OTP.';
-            });
-          return;
-        }
-
-        const demoCode = String(1000 + Math.floor(Math.random() * 9000));
-        showLoginOtpStep(name, phone10, demoCode, false);
-      });
-    }
-
-    if (el.custLoginStep2) {
-      el.custLoginStep2.addEventListener('submit', function (e) {
-        e.preventDefault();
-        clearLoginErrors();
-        const code = el.loginOtpInput.value.trim();
-        if (!code || code.length < 4) {
-          el.loginOtpInput.closest('.form-row').classList.add('invalid');
-          el.errLoginOtp.textContent = 'Enter the verification OTP.';
-          return;
-        }
-
-        if (state.loginUsingFirebaseOtp && FB.isConfigured()) {
-          el.loginVerifyOtpBtn.disabled = true;
-          el.loginVerifyOtpBtn.textContent = 'Verifying...';
-          FB.verifyPhoneOtp(code)
-            .then(function (fbUser) {
-              el.loginVerifyOtpBtn.disabled = false;
-              el.loginVerifyOtpBtn.textContent = '✓ Verify & Continue to Order';
-              completeCustomerLogin({
-                uid: fbUser ? fbUser.uid : undefined,
-                name: state.loginPendingName,
-                phone: state.loginPendingPhone,
-                provider: 'firebase-phone'
-              });
-            })
-            .catch(function (err) {
-              el.loginVerifyOtpBtn.disabled = false;
-              el.loginVerifyOtpBtn.textContent = '✓ Verify & Continue to Order';
-              el.loginOtpInput.closest('.form-row').classList.add('invalid');
-              el.errLoginOtp.textContent = (err && err.message) || 'Invalid OTP. Please check and retry.';
-            });
-          return;
-        }
-
-        if (code !== state.loginExpectedOtp) {
-          el.loginOtpInput.closest('.form-row').classList.add('invalid');
-          el.errLoginOtp.textContent = 'Code did not match. Enter the 4-digit code shown above.';
-          return;
-        }
-
-        completeCustomerLogin({
-          uid: state.loginPendingUid || undefined,
-          name: state.loginPendingName,
-          phone: state.loginPendingPhone,
-          provider: 'mobile'
-        });
-      });
-    }
-
-    if (el.loginEditPhoneBtn) {
-      el.loginEditPhoneBtn.addEventListener('click', function () {
-        el.custLoginStep2.hidden = true;
-        el.custLoginStep1.hidden = false;
-        el.loginPhoneInput.focus();
-      });
-    }
-
-    if (el.loginResendOtpBtn) {
-      el.loginResendOtpBtn.addEventListener('click', function () {
-        if (state.loginUsingFirebaseOtp && FB.isConfigured()) {
-          FB.sendPhoneOtp(state.loginPendingPhone, 'recaptcha-container')
-            .then(function () { showToast('SMS OTP resent via Firebase!'); })
-            .catch(function (err) { el.errLoginOtp.textContent = (err && err.message) || 'Resend failed.'; });
-          return;
-        }
-        const nextCode = String(1000 + Math.floor(Math.random() * 9000));
-        showLoginOtpStep(state.loginPendingName, state.loginPendingPhone, nextCode, false);
-        showToast('New verification code generated!');
-      });
-    }
-
-    if (el.loginMethodTabs) {
-      el.loginMethodTabs.addEventListener('click', function (e) {
-        const tabBtn = e.target.closest('[data-login-tab]');
-        if (tabBtn) switchLoginTab(tabBtn.getAttribute('data-login-tab'));
-      });
-    }
-
-    if (el.custLoginEmailPanel) {
-      el.custLoginEmailPanel.addEventListener('click', function (e) {
-        const modeBtn = e.target.closest('[data-email-mode]');
-        if (modeBtn) switchEmailAuthMode(modeBtn.getAttribute('data-email-mode'));
-      });
-
-      el.custLoginEmailPanel.addEventListener('submit', function (e) {
-        e.preventDefault();
-        clearLoginErrors();
-        const isSignup = state.emailMode === 'signup';
-        const fullName = el.loginEmailNameInput.value.trim();
-        const email = el.loginEmailInput.value.trim();
-        const pass = el.loginEmailPassInput.value;
-        let ok = true;
-
-        if (isSignup && fullName.length < 2) {
-          el.loginEmailNameInput.closest('.form-row').classList.add('invalid');
-          el.errLoginEmailName.textContent = 'Enter your full name.';
-          ok = false;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          el.loginEmailInput.closest('.form-row').classList.add('invalid');
-          el.errLoginEmail.textContent = 'Enter a valid email address.';
-          ok = false;
-        }
-        if (!pass || pass.length < 6) {
-          el.loginEmailPassInput.closest('.form-row').classList.add('invalid');
-          el.errLoginEmailPass.textContent = 'Password must be at least 6 characters.';
-          ok = false;
-        }
-        if (!ok) return;
-
-        if (!FB.isConfigured()) {
-          el.errLoginEmail.textContent = 'Add Firebase keys (napnow-c79fd) in js/firebase-config.js for Email/Password Auth, or use Mobile OTP tab.';
-          showToast('Configure Firebase keys first for Email Sign-In.');
-          return;
-        }
-
-        el.loginEmailSubmitBtn.disabled = true;
-        el.loginEmailSubmitBtn.textContent = isSignup ? 'Creating Account...' : 'Signing In...';
-        const req = isSignup ? FB.signUpWithEmail(email, pass, fullName) : FB.signInWithEmail(email, pass);
-        req.then(function (fbUser) {
-          return FB.loadUserProfile(fbUser.uid).then(function (profile) {
-            el.loginEmailSubmitBtn.disabled = false;
-            switchEmailAuthMode(state.emailMode);
-            if (profile && profile.savedLocation && !state.savedLocation) {
-              state.savedLocation = profile.savedLocation;
-            }
-            completeCustomerLogin({
-              uid: fbUser.uid,
-              name: fbUser.displayName || (profile && profile.name) || fullName || email.split('@')[0],
-              phone: (profile && profile.phone) || '',
-              email: fbUser.email || email,
-              provider: 'email'
-            });
-          });
-        }).catch(function (err) {
-          el.loginEmailSubmitBtn.disabled = false;
-          switchEmailAuthMode(state.emailMode);
-          el.errLoginEmailPass.textContent = (err && err.message) || 'Email sign-in failed.';
-        });
-      });
-    }
-
-    if (el.loginForgotPassBtn) {
-      el.loginForgotPassBtn.addEventListener('click', function () {
-        const email = el.loginEmailInput.value.trim();
-        if (!FB.isConfigured()) {
-          showToast('Configure Firebase keys in js/firebase-config.js first.');
-          return;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          el.loginEmailInput.closest('.form-row').classList.add('invalid');
-          el.errLoginEmail.textContent = 'Enter your email address above first.';
-          return;
-        }
-        FB.sendPasswordReset(email)
-          .then(function () { showToast('Password reset link sent to ' + email); })
-          .catch(function (err) { el.errLoginEmail.textContent = (err && err.message) || 'Could not send reset email.'; });
-      });
-    }
-
-    if (el.loginGoogleBtn) {
-      el.loginGoogleBtn.addEventListener('click', function () {
-        if (!FB.isConfigured()) {
-          showToast('Add Firebase config (napnow-c79fd) in js/firebase-config.js for Google Sign-In — use Mobile OTP above!');
-          el.loginPhoneInput.focus();
-          return;
-        }
-        el.loginGoogleBtn.disabled = true;
-        FB.signInWithGoogle()
-          .then(function (fbUser) {
-            if (!fbUser) {
-              el.loginGoogleBtn.disabled = false;
-              return;
-            }
-            return FB.loadUserProfile(fbUser.uid).then(function (profile) {
-              el.loginGoogleBtn.disabled = false;
-              const existingPhone = (profile && profile.phone) || fbUser.phoneNumber || '';
-              if (profile && profile.savedLocation && !state.savedLocation) {
-                state.savedLocation = profile.savedLocation;
-              }
-              completeCustomerLogin({
-                uid: fbUser.uid,
-                name: fbUser.displayName || (profile && profile.name) || 'Customer',
-                phone: existingPhone,
-                email: fbUser.email || '',
-                provider: 'google'
-              });
-            });
-          })
-          .catch(function (err) {
-            el.loginGoogleBtn.disabled = false;
-            showToast((err && err.message) || 'Google Sign-In cancelled or blocked.');
-          });
       });
     }
 
@@ -2536,8 +2167,21 @@
     setInterval(function () {
       setCarouselSlide(state.carouselIdx + 1);
     }, 5000);
-    if (window.location.hash === '#admin' || window.location.search.indexOf('admin=1') !== -1) {
+
+    const searchParams = new URLSearchParams(window.location.search);
+    if (window.location.hash === '#admin' || searchParams.get('admin') === '1') {
       openAdminGate();
+    } else if (searchParams.get('checkout') === '1') {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      }
+      openFlipkartCheckout();
+    } else if (searchParams.get('account') === '1') {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      }
+      renderMyOrdersModal();
+      openModal(el.myOrdersModal);
     }
   }
 

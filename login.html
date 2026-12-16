@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Login / Sign Up — NapNow Grocery</title>
+  <meta name="description" content="Sign in safely to NapNow Grocery with Mobile OTP, Email, or Google to place orders & manage permanent delivery addresses." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/login.css" />
+</head>
+<body class="fk-login-body">
+  <!-- Minimal Native Top App Bar (Mobile) -->
+  <header class="fk-auth-topbar">
+    <a href="index.html" class="fk-auth-back" id="backToStoreBtn" aria-label="Back to Storefront">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+    </a>
+    <div class="fk-auth-brand" id="authLogoSlot"></div>
+    <a href="index.html" class="fk-auth-skip">Skip &amp; Browse</a>
+  </header>
+
+  <main class="fk-auth-stage">
+    <section class="fk-auth-shell">
+      <!-- Flipkart Blue Brand Hero Column / Header -->
+      <div class="fk-auth-hero">
+        <div class="fk-auth-hero-copy">
+          <span class="fk-auth-kicker" id="heroKicker">NapNow Express Account</span>
+          <h1 id="heroTitle">Log in for the best experience</h1>
+          <p id="heroSub">Get access to your Orders, Wishlist, and Saved Delivery Addresses across Campierganj &amp; nearby areas.</p>
+        </div>
+
+        <div class="fk-auth-hero-visual" aria-hidden="true">
+          <div class="fk-hero-card-mock">
+            <div class="fk-hero-badge">✓ Verified Orders</div>
+            <div class="fk-hero-icons">
+              <span>🛒</span>
+              <span>🥦</span>
+              <span>🥛</span>
+            </div>
+            <div class="fk-hero-meta">30–60 Min Delivery • Cash or UPI on Doorstep</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean White Material Auth Sheet -->
+      <div class="fk-auth-panel">
+        <!-- Pending Checkout Notice (Shown when coming from Place Order / Buy Now) -->
+        <div class="fk-checkout-banner" id="checkoutPromptBanner" hidden>
+          <span class="fk-chk-dot"></span>
+          <span>Sign in once to continue placing your order — your basket is safely saved.</span>
+        </div>
+
+        <!-- Inline Error / Firebase Diagnostic Box -->
+        <div class="fk-auth-alert" id="authAlertBox" role="alert" hidden>
+          <strong id="authAlertTitle">Notice</strong>
+          <p id="authAlertMsg"></p>
+        </div>
+
+        <!-- VIEW 1A: Mobile Phone Number Entry (Flipkart Default) -->
+        <form id="phoneEntryForm" class="fk-auth-form" novalidate>
+          <div class="fk-method-head">
+            <h2>Enter your mobile number</h2>
+            <button type="button" class="fk-switch-link" id="switchToEmailBtn">Use Email-ID</button>
+          </div>
+
+          <div class="fk-phone-field" id="phoneFieldWrap">
+            <div class="fk-country-code">
+              <span class="fk-flag" aria-hidden="true">🇮🇳</span>
+              <span>+91</span>
+            </div>
+            <div class="fk-phone-input-col">
+              <label for="mobileNumberInput">Phone number</label>
+              <input type="tel" id="mobileNumberInput" inputmode="numeric" maxlength="13" placeholder="Enter 10-digit mobile number" autocomplete="tel-national" required />
+            </div>
+          </div>
+          <span class="fk-field-err" id="phoneFieldErr"></span>
+
+          <p class="fk-legal-note">
+            By continuing, you agree to NapNow’s <span>Terms of Use</span> and <span>Privacy Policy</span>.
+          </p>
+
+          <button type="submit" class="fk-cta-btn" id="sendOtpBtn">Continue</button>
+        </form>
+
+        <!-- VIEW 1B: Email & Password Sign In / Create Account -->
+        <form id="emailAuthForm" class="fk-auth-form" novalidate hidden>
+          <div class="fk-method-head">
+            <h2 id="emailFormHeading">Sign in with Email-ID</h2>
+            <button type="button" class="fk-switch-link" id="switchToPhoneBtn">Use Phone Number</button>
+          </div>
+
+          <div class="fk-email-tabs">
+            <button type="button" class="fk-etab active" data-em-mode="signin">Sign In</button>
+            <button type="button" class="fk-etab" data-em-mode="signup">Create Account</button>
+          </div>
+
+          <div class="fk-mat-row" id="emailNameGroup" hidden>
+            <label for="emailFullNameInput">Full Name</label>
+            <input type="text" id="emailFullNameInput" placeholder="Enter your full name" autocomplete="name" />
+            <span class="fk-field-err" id="emailNameErr"></span>
+          </div>
+
+          <div class="fk-mat-row">
+            <label for="emailAddressInput">Email address</label>
+            <input type="email" id="emailAddressInput" placeholder="e.g. name@gmail.com" autocomplete="email" required />
+            <span class="fk-field-err" id="emailAddrErr"></span>
+          </div>
+
+          <div class="fk-mat-row">
+            <label for="emailPasswordInput">Password</label>
+            <div class="fk-pass-box">
+              <input type="password" id="emailPasswordInput" placeholder="Minimum 6 characters" autocomplete="current-password" required />
+              <button type="button" class="fk-pass-eye" id="toggleEmailPassBtn" aria-label="Show password">Show</button>
+            </div>
+            <span class="fk-field-err" id="emailPassErr"></span>
+          </div>
+
+          <div class="fk-forgot-row" id="forgotPassRow">
+            <button type="button" class="fk-switch-link" id="forgotPassBtn">Forgot password?</button>
+          </div>
+
+          <button type="submit" class="fk-cta-btn" id="emailSubmitBtn">Sign In</button>
+        </form>
+
+        <!-- VIEW 2: 6-Digit OTP Verification Screen -->
+        <form id="otpVerifyForm" class="fk-auth-form" novalidate hidden>
+          <h2 class="fk-otp-title">Please enter the verification code we’ve sent you on</h2>
+          <div class="fk-otp-target-row">
+            <strong id="otpTargetPhone">+91 —</strong>
+            <button type="button" class="fk-switch-link" id="editMobileBtn">Edit</button>
+          </div>
+
+          <div class="fk-otp-boxes" id="otpDigitBoxes" role="group" aria-label="6 digit OTP code">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="fk-otp-cell" autocomplete="one-time-code" aria-label="OTP digit 1" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="fk-otp-cell" aria-label="OTP digit 2" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="fk-otp-cell" aria-label="OTP digit 3" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="fk-otp-cell" aria-label="OTP digit 4" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="fk-otp-cell" aria-label="OTP digit 5" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="fk-otp-cell" aria-label="OTP digit 6" />
+          </div>
+          <span class="fk-field-err" id="otpFieldErr"></span>
+
+          <div class="fk-resend-row">
+            <span id="resendTimerText">Resend code in <strong>30s</strong></span>
+            <button type="button" class="fk-switch-link" id="resendOtpBtn" hidden>Resend code</button>
+          </div>
+
+          <button type="submit" class="fk-cta-btn" id="verifyOtpBtn">Verify</button>
+        </form>
+
+        <!-- Social Login & Security Footer (Visible on Step 1) -->
+        <div id="socialLoginSection">
+          <div class="fk-or-line"><span>OR</span></div>
+
+          <button type="button" class="fk-google-btn" id="googleSignInBtn">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+              <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+              <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+              <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+        </div>
+
+        <div id="recaptcha-container"></div>
+
+        <div class="fk-auth-trust-foot">
+          <span>🔒 100% Safe &amp; Genuine • Pay on Doorstep (Cash / UPI)</span>
+          <small>Protected by Google reCAPTCHA • Privacy &amp; Terms apply</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="fk-toast-wrap" id="loginToastWrap" aria-live="polite"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-bridge.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>
