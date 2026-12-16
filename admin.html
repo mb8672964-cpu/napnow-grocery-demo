@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NapNow Partner Dashboard — Inventory &amp; Orders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-page-body">
+  <!-- Password Gate Screen -->
+  <div class="admin-gate-screen no-print" id="adminGateScreen">
+    <div class="admin-gate-card">
+      <div class="admin-gate-logo" id="gateLogo"></div>
+      <span class="order-id-pill">RESTRICTED ACCESS</span>
+      <h1>NapNow Partner Dashboard</h1>
+      <p>Enter your owner password to manage live/sold-out products, upload new items, and process orders.</p>
+      <form id="gateLoginForm" novalidate>
+        <div class="form-row">
+          <label for="gatePassInput">Dashboard Password</label>
+          <div class="pass-input-wrap">
+            <input type="password" id="gatePassInput" placeholder="Enter password..." autocomplete="current-password" required />
+            <button type="button" class="pass-toggle-btn" id="gateTogglePass" aria-label="Show password">👁️</button>
+          </div>
+          <span class="field-error" id="gateLoginErr"></span>
+        </div>
+        <button type="submit" class="btn btn-gold full-width" style="margin-top: 10px;">Unlock Dashboard →</button>
+      </form>
+      <a href="index.html" class="gate-back-link">← Return to Customer Storefront</a>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Shell -->
+  <div class="dash-shell" id="dashShell" hidden>
+    <header class="dash-topbar no-print">
+      <div class="container dash-topbar-inner">
+        <div class="dash-brand">
+          <span class="brand-logo" id="dashLogo"></span>
+          <div>
+            <strong>NapNow Partner Dashboard</strong>
+            <span>Campierganj Operations Hub • Live Sync Enabled</span>
+          </div>
+        </div>
+        <div class="dash-top-actions">
+          <a href="index.html" class="btn btn-outline-light btn-sm">🛍️ View Storefront</a>
+          <button type="button" class="btn btn-gold btn-sm" id="lockDashBtn">🔒 Lock</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="dash-nav no-print" aria-label="Dashboard sections">
+      <div class="container dash-nav-inner" id="dashNavTabs">
+        <button type="button" class="dash-tab active" data-dash-tab="orders">📊 Orders &amp; Sheet</button>
+        <button type="button" class="dash-tab" data-dash-tab="products">📦 Products (Live / Sold Out)</button>
+        <button type="button" class="dash-tab" data-dash-tab="pos">➕ Place Order</button>
+        <button type="button" class="dash-tab" data-dash-tab="settings">⚙️ Store &amp; Password</button>
+      </div>
+    </nav>
+
+    <main class="container dash-main no-print">
+      <!-- KPI Cards -->
+      <section class="kpi-grid" id="kpiGrid" aria-label="Dashboard Summary"></section>
+
+      <!-- TAB 1: ORDERS & SHEET -->
+      <section id="dashTabOrders">
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h2>Incoming &amp; Processed Orders</h2>
+              <p>Track all orders, advance status, print invoice sheets, or export to CSV.</p>
+            </div>
+            <div class="dash-head-actions">
+              <button type="button" class="btn btn-emerald btn-sm" id="jumpToPosBtn">+ Place Order</button>
+              <button type="button" class="btn btn-gold btn-sm" id="dashExportCsvBtn">⬇️ Export CSV Sheet</button>
+            </div>
+          </div>
+
+          <div class="dash-filter-bar">
+            <div class="filter-chips" id="orderStatusFilters">
+              <button type="button" class="chip active" data-order-filter="all">All Orders</button>
+              <button type="button" class="chip" data-order-filter="pending">⏳ Pending</button>
+              <button type="button" class="chip" data-order-filter="Confirmed">Confirmed</button>
+              <button type="button" class="chip" data-order-filter="Packing">Packing</button>
+              <button type="button" class="chip" data-order-filter="Out for Delivery">Out for Delivery</button>
+              <button type="button" class="chip" data-order-filter="Delivered">✅ Delivered</button>
+              <button type="button" class="chip" data-order-filter="Cancelled">Cancelled</button>
+            </div>
+            <input type="search" id="orderSearchInput" class="admin-search-input" placeholder="Search Order ID, name, phone..." />
+          </div>
+
+          <div class="orders-table-wrap">
+            <table class="orders-sheet-table">
+              <thead>
+                <tr>
+                  <th>Order ID &amp; Time</th>
+                  <th>Customer &amp; Phone</th>
+                  <th>Location</th>
+                  <th>Items</th>
+                  <th>Total &amp; Mode</th>
+                  <th>Status &amp; Quick Action</th>
+                  <th>Invoice</th>
+                </tr>
+              </thead>
+              <tbody id="dashOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUCTS (LIVE / SOLD OUT / HIDDEN & UPLOAD) -->
+      <section id="dashTabProducts" hidden>
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h2 id="dashProdFormTitle">➕ Upload / Add New Product</h2>
+              <p>Upload real product photos from your device and set initial Live / Sold Out / Hidden status.</p>
+            </div>
+            <button type="button" class="reset-filters-btn" id="dashCancelEditBtn" hidden>Cancel Edit</button>
+          </div>
+
+          <form id="dashProductForm" novalidate>
+            <div class="admin-form-grid">
+              <div class="admin-photo-uploader">
+                <div class="admin-photo-preview" id="dashPhotoPreview">
+                  <span>No photo selected</span>
+                </div>
+                <label class="btn btn-outline-dark full-width upload-file-label">
+                  📷 Upload Photo from Device
+                  <input type="file" id="dashImageFile" accept="image/*" hidden />
+                </label>
+                <div class="form-row" style="margin-top: 8px;">
+                  <label for="dashImageUrl">Or Image URL</label>
+                  <input type="url" id="dashImageUrl" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="admin-fields-col">
+                <div class="form-row">
+                  <label for="dashProdName">Product Name *</label>
+                  <input type="text" id="dashProdName" placeholder="e.g. Parle-G Gold Biscuits" required />
+                </div>
+
+                <div class="form-grid-3">
+                  <div class="form-row">
+                    <label for="dashProdCat">Category</label>
+                    <select id="dashProdCat">
+                      <option value="grocery">Grocery</option>
+                      <option value="fruits">Fruits</option>
+                      <option value="vegetables">Vegetables</option>
+                      <option value="dairy">Dairy</option>
+                      <option value="bakery">Bakery</option>
+                      <option value="stationery">Stationery</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <label for="dashProdUnit">Pack / Unit *</label>
+                    <input type="text" id="dashProdUnit" placeholder="e.g. 500 g Pack" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="dashProdStatus">Availability</label>
+                    <select id="dashProdStatus">
+                      <option value="live">🟢 Live (In Stock)</option>
+                      <option value="sold_out">🔴 Sold Out</option>
+                      <option value="hidden">⚫ Hidden (Off)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid-3">
+                  <div class="form-row">
+                    <label for="dashProdPrice">Price (₹) *</label>
+                    <input type="number" id="dashProdPrice" min="1" placeholder="55" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="dashProdMrp">MRP (₹)</label>
+                    <input type="number" id="dashProdMrp" min="1" placeholder="65" />
+                  </div>
+                  <div class="form-row">
+                    <label for="dashProdFit">Photo Fit</label>
+                    <select id="dashProdFit">
+                      <option value="contain">Contain (Packets)</option>
+                      <option value="cover">Cover (Fruits/Veg)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label for="dashProdBadge">Badge Label</label>
+                    <input type="text" id="dashProdBadge" placeholder="New Arrival" />
+                  </div>
+                  <div class="form-row">
+                    <label for="dashProdDesc">Short Description</label>
+                    <input type="text" id="dashProdDesc" placeholder="Fresh stock at NapNow..." />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-emerald full-width">✓ Save Product to Live Storefront</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="dash-card" style="margin-top: 16px;">
+          <div class="dash-card-head">
+            <div>
+              <h2>Catalogue Controls (<span id="dashInvTotal">28</span> Items)</h2>
+              <p>Toggle any item between <strong>Live</strong>, <strong>Sold Out</strong> (shown as out of stock), or <strong>Hidden</strong>.</p>
+            </div>
+            <button type="button" class="btn btn-outline-dark btn-sm" id="dashRestoreDefaultsBtn">↺ Restore Default 28</button>
+          </div>
+
+          <div class="dash-filter-bar">
+            <div class="filter-chips" id="dashProdStatusFilters">
+              <button type="button" class="chip active" data-prod-filter="all">All</button>
+              <button type="button" class="chip" data-prod-filter="live">🟢 Live</button>
+              <button type="button" class="chip" data-prod-filter="sold_out">🔴 Sold Out</button>
+              <button type="button" class="chip" data-prod-filter="hidden">⚫ Hidden</button>
+            </div>
+            <input type="search" id="dashInvSearch" class="admin-search-input" placeholder="Search products..." />
+          </div>
+
+          <div class="dash-inv-grid" id="dashInvGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PLACE ORDER FROM DASHBOARD (POS / MANUAL ORDER) -->
+      <section id="dashTabPos" hidden>
+        <div class="pos-layout">
+          <div class="dash-card">
+            <div class="dash-card-head">
+              <div>
+                <h2>1. Select Live Products</h2>
+                <p>Tap items to add to a phone/WhatsApp/walk-in order. Sold-out items are disabled.</p>
+              </div>
+              <input type="search" id="posSearchInput" class="admin-search-input" placeholder="Search live products..." />
+            </div>
+            <div class="pos-prod-grid" id="posProductGrid"></div>
+          </div>
+
+          <div class="dash-card pos-summary-card">
+            <div class="dash-card-head">
+              <h2>2. Customer &amp; Place Order</h2>
+              <button type="button" class="mini-btn danger" id="posClearBtn">Clear</button>
+            </div>
+
+            <div class="pos-items-list" id="posCartList"></div>
+
+            <form id="posOrderForm" novalidate style="margin-top: 12px;">
+              <div class="form-row">
+                <label for="posName">Customer Name *</label>
+                <input type="text" id="posName" placeholder="e.g. Suresh Gupta" required />
+              </div>
+              <div class="form-row">
+                <label for="posPhone">Phone / WhatsApp *</label>
+                <input type="tel" id="posPhone" placeholder="10-digit phone" maxlength="13" required />
+              </div>
+              <div class="form-row">
+                <label for="posLandmark">Campierganj Area</label>
+                <select id="posLandmark"></select>
+              </div>
+              <div class="form-row">
+                <label for="posAddress">Delivery Location *</label>
+                <textarea id="posAddress" rows="2" placeholder="Shop/House address..." required></textarea>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="posTier">Delivery Charge Tier</label>
+                  <select id="posTier">
+                    <option value="launch">Launch Offer (FREE)</option>
+                    <option value="zone_2_4">2–4 KM (₹15)</option>
+                    <option value="zone_4_6">4–6 KM (₹20)</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="posPayment">Payment Mode</label>
+                  <select id="posPayment">
+                    <option value="Cash on Delivery (COD)">Cash on Delivery</option>
+                    <option value="UPI on Delivery">UPI on Delivery</option>
+                    <option value="Paid via WhatsApp">Paid via WhatsApp</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="bill-card" style="margin-top: 12px;">
+                <div class="bill-row"><span>Items Subtotal</span><strong id="posSubtotal">₹0</strong></div>
+                <div class="bill-row"><span>Delivery Fee</span><strong id="posDelivery">₹0</strong></div>
+                <div class="bill-divider"></div>
+                <div class="bill-row grand"><span>Total Payable</span><strong id="posTotal">₹0</strong></div>
+              </div>
+
+              <button type="submit" class="btn btn-flipkart full-width" style="margin-top: 12px;">
+                ✓ Place Order &amp; Generate Sheet
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & PASSWORD -->
+      <section id="dashTabSettings" hidden>
+        <div class="dash-card" style="max-width: 640px;">
+          <h2>Store Configuration &amp; Dashboard Password</h2>
+          <form id="dashSettingsForm" style="margin-top: 14px;">
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="dashSetWa">WhatsApp Order Number (with 91)</label>
+                <input type="text" id="dashSetWa" />
+              </div>
+              <div class="form-row">
+                <label for="dashSetFreeMin">Free Delivery Minimum (₹)</label>
+                <input type="number" id="dashSetFreeMin" min="0" />
+              </div>
+            </div>
+            <div class="form-grid-2" style="margin-top: 10px;">
+              <div class="form-row">
+                <label for="dashSetFee24">2–4 KM Delivery Fee (₹)</label>
+                <input type="number" id="dashSetFee24" min="0" />
+              </div>
+              <div class="form-row">
+                <label for="dashSetFee46">4–6 KM Delivery Fee (₹)</label>
+                <input type="number" id="dashSetFee46" min="0" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top: 10px;">
+              <label for="dashSetNewPass">Change Dashboard Password (leave blank to keep current)</label>
+              <input type="password" id="dashSetNewPass" placeholder="Min 4 characters..." />
+            </div>
+            <button type="submit" class="btn btn-emerald" style="margin-top: 14px;">Save Settings</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Backdrop & Printable Order Invoice Sheet Modal -->
+  <div class="drawer-backdrop no-print" id="dashBackdrop" hidden></div>
+
+  <div class="modal" id="dashInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="dashInvTitle" hidden>
+    <div class="modal-card modal-order-card">
+      <div class="modal-head no-print">
+        <div>
+          <span class="order-id-pill" id="dashInvBadge">Order #NN-1001</span>
+          <h2 id="dashInvTitle">Order Dispatch Sheet</h2>
+        </div>
+        <button type="button" class="icon-close-btn" id="closeDashInvBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="invoice-sheet" id="dashInvoiceSheet"></div>
+        <div class="sheet-actions-grid no-print">
+          <button type="button" class="btn btn-gold" id="dashPrintSheetBtn">🖨️ Print / Save PDF</button>
+          <button type="button" class="btn btn-outline-dark" id="dashDownloadSlipBtn">⬇️ Download Slip</button>
+        </div>
+        <div class="order-modal-actions no-print">
+          <button type="button" class="btn btn-emerald full-width" id="dashCopyWaBtn">📋 Copy WhatsApp Order Text</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container no-print" id="dashToastContainer" aria-live="polite"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

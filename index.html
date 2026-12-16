@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NapNow — Your Daily Needs, In No Time | Campierganj Grocery Delivery</title>
+  <meta name="description" content="Order Grocery, Fruits, Vegetables, Dairy, Bakery & Stationery in Campierganj with 30–60 min delivery from NapNow." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Top Announcement Strip -->
+  <div class="top-strip no-print">
+    <div class="container top-strip-inner">
+      <div class="top-strip-left">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span><strong>SPECIAL LAUNCH OFFER:</strong> First 5 Orders — <strong>FREE DELIVERY!</strong></span>
+      </div>
+      <div class="top-strip-right">
+        <span>⏰ 8 AM – 9 PM</span>
+        <span class="sep">•</span>
+        <span>🛵 30–60 Min Delivery</span>
+        <span class="sep">•</span>
+        <span>📍 Campierganj</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Quick-Commerce Header -->
+  <header class="site-header no-print" id="siteHeader">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a href="#top" class="brand-link" aria-label="NapNow Home">
+          <span class="brand-logo" id="headerLogo"></span>
+          <span class="brand-text">
+            <span class="brand-name" id="headerBrandName">Nap<span>Now</span></span>
+            <span class="brand-tag" id="headerBrandTag">Your Daily Needs, In No Time</span>
+          </span>
+        </a>
+
+        <button type="button" class="location-pill" id="locationTrigger" aria-label="Choose delivery area and zone">
+          <span class="loc-eta">🛵 30–60 mins</span>
+          <span class="loc-area">
+            <span id="headerLocationText">Campierganj Main Market</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="header-search">
+        <label for="searchInput" class="sr-only">Search products</label>
+        <span class="search-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input type="search" id="searchInput" placeholder='Search "Aashirvaad Atta, Amul Milk, Tomato, Notebook..."' autocomplete="off" />
+        <button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button>
+      </div>
+
+      <div class="header-actions">
+        <div class="store-status-pill" id="storeStatusPill" title="Store Hours: 8 AM – 9 PM">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="storeStatusText">Open • 8 AM–9 PM</span>
+        </div>
+
+        <button type="button" class="orders-btn" id="myOrdersTrigger" aria-label="View My Orders">
+          <span>📦 My Orders</span>
+          <span class="orders-badge" id="myOrdersCount">0</span>
+        </button>
+
+        <button type="button" class="cart-btn" id="cartTrigger" aria-label="Open shopping cart">
+          <span class="cart-btn-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+          </span>
+          <span class="cart-btn-info" id="headerCartSummary">My Cart</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Free-Delivery Progress Strip -->
+    <div class="delivery-progress-strip" id="deliveryProgressStrip">
+      <div class="container progress-strip-inner">
+        <div class="progress-text-row">
+          <span id="progressMessage">Add ₹599 for <strong>FREE Delivery</strong> (within 6 KM)</span>
+          <button type="button" class="tier-switch-link" id="toggleOfferModeBtn">Switch Pricing Mode</button>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="headerProgressFill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="main-content no-print">
+    <!-- Hero Bento Grid -->
+    <section class="hero-section container" aria-label="Promotions">
+      <div class="hero-bento">
+        <div class="hero-main-card">
+          <div class="hero-badges">
+            <span class="hero-pill-gold">⚡ Campierganj Express</span>
+            <span class="hero-pill-dark">30–60 Min Delivery</span>
+          </div>
+          <h1>Daily Groceries &amp; Essentials, Delivered Fast.</h1>
+          <p>Fresh vegetables, fruits, Amul dairy, bakery, pantry staples, and stationery delivered straight to your doorstep across Campierganj &amp; nearby areas.</p>
+          <div class="hero-cta-row">
+            <a href="#catalogSection" class="btn btn-gold">Shop Categories</a>
+            <button type="button" class="btn btn-outline-light" id="loadSampleCartBtn">⚡ Demo Sample Cart</button>
+            <a href="#deliveryInfo" class="btn btn-ghost-light">Delivery Rates</a>
+          </div>
+        </div>
+
+        <div class="hero-side-cards">
+          <div class="promo-card promo-green">
+            <div>
+              <span class="promo-kicker">🎁 SMART SAVINGS</span>
+              <h2>Free Delivery on ₹599+</h2>
+              <p>2–4 KM: <strong>₹15</strong> • 4–6 KM: <strong>₹20</strong> • First 5 orders <strong>FREE!</strong></p>
+            </div>
+            <button type="button" class="btn-card-action" id="openZoneModalHero">Set Distance Zone →</button>
+          </div>
+
+          <div class="promo-card promo-cream">
+            <div>
+              <span class="promo-kicker">🥛 MORNING ESSENTIALS</span>
+              <h2>Dairy, Bread &amp; Produce</h2>
+              <p>Handpicked fruits, farm veggies, chilled milk, paneer &amp; bakery every morning from 8 AM.</p>
+            </div>
+            <button type="button" class="btn-card-action dark" id="jumpDairyBtn">Browse Dairy &amp; Bakery →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category & Filter Toolbar -->
+    <section class="catalog-section container" id="catalogSection" aria-label="Product Catalogue">
+      <div class="category-bar" id="categoryPills" role="tablist" aria-label="Product categories"></div>
+
+      <div class="toolbar-row">
+        <div class="filter-chips" id="filterChips" aria-label="Quick filters">
+          <button type="button" class="chip active" data-filter="all">All Items</button>
+          <button type="button" class="chip" data-filter="bestseller">🔥 Bestsellers</button>
+          <button type="button" class="chip" data-filter="under50">💚 Under ₹50</button>
+          <button type="button" class="chip" data-filter="combo">🎁 Combos</button>
+          <button type="button" class="chip" data-filter="fresh">🥬 Farm Fresh</button>
+        </div>
+
+        <div class="sort-wrap">
+          <label for="sortSelect" class="sort-label">Sort:</label>
+          <select id="sortSelect" class="sort-select">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="savings">Biggest Savings</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="catalog-heading-row">
+        <div>
+          <h2 id="catalogTitle">All Daily Needs</h2>
+          <p class="catalog-sub" id="catalogCount">Showing 28 products • Ready for 30–60 min delivery</p>
+        </div>
+        <button type="button" class="reset-filters-btn" id="resetFiltersBtn" hidden>Reset Filters</button>
+      </div>
+
+      <!-- Product Grid -->
+      <div class="product-grid" id="productGrid"></div>
+
+      <div class="empty-catalog" id="emptyCatalog" hidden>
+        <div class="empty-emoji" aria-hidden="true">🔍</div>
+        <h3>No matching items found</h3>
+        <p>Try searching for Atta, Milk, Tomatoes, Bread, or Notebooks — or clear your filters.</p>
+        <button type="button" class="btn btn-gold" id="emptyResetBtn">Show All Products</button>
+      </div>
+    </section>
+
+    <!-- Delivery Charges, Timings & Support Info Band -->
+    <section class="info-section container" id="deliveryInfo" aria-label="Delivery Charges and Store Details">
+      <div class="info-section-head">
+        <h2>Delivery Charges &amp; Store Timings</h2>
+        <p>Transparent local pricing across Campierganj &amp; nearby areas within 6 KM.</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-card-icon">🚚</div>
+          <h3>Delivery Charges</h3>
+          <ul class="rate-list">
+            <li><span>First 5 Launch Orders</span><strong class="tag-free">FREE</strong></li>
+            <li><span>2 – 4 KM Distance</span><strong id="infoRate24">₹15</strong></li>
+            <li><span>4 – 6 KM Distance</span><strong id="infoRate46">₹20</strong></li>
+            <li><span>Orders ₹<span id="infoFreeMin">599</span>+ (within 6 KM)</span><strong class="tag-free">FREE</strong></li>
+          </ul>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-icon">⏰</div>
+          <h3>Timings &amp; Coverage</h3>
+          <ul class="rate-list">
+            <li><span>Open Hours</span><strong>8 AM – 9 PM</strong></li>
+            <li><span>Delivery Speed</span><strong>30 – 60 Mins</strong></li>
+            <li><span>Service Zone</span><strong>Campierganj</strong></li>
+            <li><span>Categories</span><strong>6 Daily Departments</strong></li>
+          </ul>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-icon">📱</div>
+          <h3>WhatsApp &amp; Helpline</h3>
+          <p class="info-desc">Send your cart directly via WhatsApp or call us for quick support.</p>
+          <div class="contact-links">
+            <a class="contact-btn whatsapp" id="infoWaLink" href="https://wa.me/918814956466" target="_blank" rel="noopener noreferrer">
+              💬 Order WhatsApp: +91 88149 56466
+            </a>
+            <a class="contact-btn secondary" href="https://wa.me/c/918814956466" target="_blank" rel="noopener noreferrer">
+              🛍️ View WhatsApp Catalogue
+            </a>
+            <a class="contact-btn call" href="tel:9235065272">
+              📞 Query Helpline: 9235065272
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer (with discreet hidden Admin access) -->
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-logo" id="footerLogo" title="NapNow"></span>
+        <div>
+          <strong>NapNow — Campierganj</strong>
+          <p>Grocery • Fruits • Vegetables • Dairy • Bakery • Stationery</p>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <span>Open 8 AM – 9 PM Daily • 30–60 Min Delivery</span>
+        <span class="demo-badge">
+          © 2026 NapNow Storefront
+          <button type="button" class="secret-tap-dot" id="secretAdminTrigger" aria-label="Version info">• v1.0</button>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Sticky Bottom Cart Bar -->
+  <div class="mobile-cart-bar no-print" id="mobileCartBar" hidden>
+    <div class="mobile-cart-summary">
+      <span class="mobile-cart-count" id="mobileCartCount">0 items</span>
+      <span class="mobile-cart-total" id="mobileCartTotal">₹0</span>
+    </div>
+    <button type="button" class="mobile-cart-cta" id="mobileCartBtn">View Cart &amp; Order →</button>
+  </div>
+
+  <!-- Backdrop -->
+  <div class="drawer-backdrop no-print" id="backdrop" hidden></div>
+
+  <!-- Slide-over Cart Drawer -->
+  <aside class="cart-drawer no-print" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="cartDrawerTitle">Your NapNow Cart</h2>
+        <p class="drawer-sub" id="drawerEtaLabel">🛵 Delivery in 30–60 mins • Campierganj</p>
+      </div>
+      <button type="button" class="icon-close-btn" id="closeCartBtn" aria-label="Close cart">✕</button>
+    </div>
+
+    <div class="drawer-progress-box" id="drawerProgressBox">
+      <div class="drawer-progress-text" id="drawerProgressText"></div>
+      <div class="progress-track">
+        <div class="progress-fill" id="drawerProgressFill"></div>
+      </div>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">
+      <div class="cart-empty" id="cartEmptyState">
+        <div class="cart-empty-icon" aria-hidden="true">🛒</div>
+        <h3>Your basket is empty</h3>
+        <p>Add daily essentials from Grocery, Fruits, Vegetables, Dairy, Bakery, or Stationery.</p>
+        <div class="cart-empty-actions">
+          <button type="button" class="btn btn-gold" id="emptyShopBtn">Browse Products</button>
+          <button type="button" class="btn btn-outline-dark" id="emptySampleBtn">Load Sample Basket</button>
+        </div>
+      </div>
+
+      <div id="cartPopulatedState" hidden>
+        <div class="cart-items-list" id="cartItemsList"></div>
+
+        <!-- Smart Upsell Helper -->
+        <div class="upsell-box" id="upsellBox" hidden>
+          <div class="upsell-head">
+            <span id="upsellTitle">Quick add to unlock FREE delivery</span>
+          </div>
+          <div class="upsell-list" id="upsellList"></div>
+        </div>
+
+        <!-- Quick Distance Tier -->
+        <div class="checkout-card">
+          <h3 class="checkout-card-title">Delivery Distance / Offer</h3>
+          <div class="tier-radio-group" id="cartTierGroup"></div>
+        </div>
+
+        <!-- Bill Preview -->
+        <div class="bill-card">
+          <h3 class="checkout-card-title">Price Details</h3>
+          <div class="bill-row">
+            <span>Item Total (<span id="billItemCount">0</span> items)</span>
+            <span id="billSubtotal">₹0</span>
+          </div>
+          <div class="bill-row savings">
+            <span>Product Discount</span>
+            <span id="billSavings">-₹0</span>
+          </div>
+          <div class="bill-row">
+            <span>Delivery Charges <small id="billZoneNote"></small></span>
+            <span id="billDelivery">₹0</span>
+          </div>
+          <div class="bill-divider"></div>
+          <div class="bill-row grand">
+            <span>Total Payable</span>
+            <span id="billTotal">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-foot" id="drawerFoot" hidden>
+      <div class="drawer-foot-total">
+        <span class="foot-amt" id="footTotalAmt">₹0</span>
+        <span class="foot-label">View Price Details</span>
+      </div>
+      <button type="button" class="btn btn-flipkart checkout-submit-btn" id="proceedCheckoutBtn">
+        Place Order →
+      </button>
+    </div>
+  </aside>
+
+  <!-- Flipkart-Style 3-Step Checkout Sheet/Modal -->
+  <div class="modal no-print" id="flipkartCheckoutModal" role="dialog" aria-modal="true" aria-labelledby="fkModalTitle" hidden>
+    <div class="modal-card modal-fk-card">
+      <div class="fk-header">
+        <div class="fk-header-top">
+          <div>
+            <span class="fk-brand-tag">NapNow Express Checkout</span>
+            <h2 id="fkModalTitle">Complete Your Order</h2>
+          </div>
+          <button type="button" class="icon-close-btn fk-close" data-close-modal="flipkartCheckoutModal" aria-label="Close">✕</button>
+        </div>
+
+        <!-- Flipkart 3-Step Progress Header -->
+        <div class="fk-stepper" id="fkStepper">
+          <button type="button" class="fk-step active" data-fk-goto="1">
+            <span class="fk-step-num">1</span>
+            <span>Address</span>
+          </button>
+          <span class="fk-step-line"></span>
+          <button type="button" class="fk-step" data-fk-goto="2">
+            <span class="fk-step-num">2</span>
+            <span>Order Summary</span>
+          </button>
+          <span class="fk-step-line"></span>
+          <button type="button" class="fk-step" data-fk-goto="3">
+            <span class="fk-step-num">3</span>
+            <span>Payment</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body fk-body">
+        <!-- STEP 1: DELIVERY ADDRESS -->
+        <section class="fk-panel" id="fkStep1">
+          <h3 class="fk-panel-title">1. Enter Delivery Address</h3>
+          <div class="form-row">
+            <label for="custName">Full Name *</label>
+            <input type="text" id="custName" placeholder="e.g. Rahul Verma" required />
+            <span class="field-error" id="errName"></span>
+          </div>
+          <div class="form-row">
+            <label for="custPhone">10-Digit Mobile / WhatsApp Number *</label>
+            <input type="tel" id="custPhone" placeholder="e.g. 9876543210" maxlength="13" required />
+            <span class="field-error" id="errPhone"></span>
+          </div>
+          <div class="form-row">
+            <label for="custLandmark">Campierganj Locality / Landmark *</label>
+            <select id="custLandmark"></select>
+          </div>
+          <div class="form-row">
+            <label for="custAddress">House No., Shop, Road / Nearby Landmark *</label>
+            <textarea id="custAddress" rows="2" placeholder="Near SBI Bank, Main Market Road, Campierganj..." required></textarea>
+            <span class="field-error" id="errAddress"></span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label>Address Type</label>
+              <div class="addr-type-pills" id="addrTypeGroup">
+                <button type="button" class="addr-pill active" data-addr-type="Home">🏠 Home</button>
+                <button type="button" class="addr-pill" data-addr-type="Work">💼 Work</button>
+                <button type="button" class="addr-pill" data-addr-type="Shop">🏪 Shop</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <label for="custSlot">Delivery Slot</label>
+              <select id="custSlot">
+                <option value="Express (30–60 Mins)">⚡ Express (30–60 Mins)</option>
+                <option value="Morning (8 AM – 12 PM)">Morning (8 AM – 12 PM)</option>
+                <option value="Afternoon (12 PM – 5 PM)">Afternoon (12 PM – 5 PM)</option>
+                <option value="Evening (5 PM – 9 PM)">Evening (5 PM – 9 PM)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fk-step-actions">
+            <button type="button" class="btn btn-flipkart full-width" id="fkNextToSummaryBtn">
+              Deliver Here &amp; Continue →
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 2: ORDER SUMMARY (Flipkart Style) -->
+        <section class="fk-panel" id="fkStep2" hidden>
+          <div class="fk-address-summary">
+            <div>
+              <div class="fk-addr-head">
+                <strong id="fkSumName">Customer</strong>
+                <span class="fk-addr-badge" id="fkSumType">Home</span>
+              </div>
+              <p id="fkSumAddrText" class="fk-addr-line"></p>
+              <p id="fkSumPhoneText" class="fk-addr-phone"></p>
+            </div>
+            <button type="button" class="fk-change-btn" data-fk-goto="1">Change</button>
+          </div>
+
+          <div class="fk-eta-banner">
+            🛵 Express Delivery by <strong>Today, within 30–60 Mins</strong> • <span id="fkSumSlot"></span>
+          </div>
+
+          <div class="fk-summary-items" id="fkSummaryItems"></div>
+
+          <div class="fk-price-box">
+            <h4>PRICE DETAILS</h4>
+            <div class="bill-row">
+              <span>Price (<span id="fkPriceCount">0</span> items)</span>
+              <span id="fkPriceMrp">₹0</span>
+            </div>
+            <div class="bill-row savings">
+              <span>Discount</span>
+              <span id="fkPriceDiscount">-₹0</span>
+            </div>
+            <div class="bill-row">
+              <span>Delivery Charges</span>
+              <span id="fkPriceDelivery">₹0</span>
+            </div>
+            <div class="bill-divider"></div>
+            <div class="bill-row grand">
+              <span>Total Amount</span>
+              <span id="fkPriceTotal">₹0</span>
+            </div>
+            <div class="fk-savings-note" id="fkSavingsBanner"></div>
+          </div>
+
+          <div class="fk-step-actions row">
+            <button type="button" class="btn btn-outline-dark" data-fk-goto="1">← Back</button>
+            <button type="button" class="btn btn-flipkart flex-1" id="fkNextToPaymentBtn">Continue to Payment →</button>
+          </div>
+        </section>
+
+        <!-- STEP 3: PAYMENT OPTIONS -->
+        <section class="fk-panel" id="fkStep3" hidden>
+          <h3 class="fk-panel-title">3. Choose Payment Method</h3>
+          <div class="fk-payment-list" id="fkPaymentGroup">
+            <label class="tier-option selected">
+              <span class="tier-option-left">
+                <input type="radio" name="fkPayment" value="UPI on Delivery (GPay / PhonePe / Paytm)" checked />
+                <span>
+                  <div class="tier-option-title">UPI on Delivery (PhonePe / GPay / Paytm)</div>
+                  <div class="tier-option-sub">Scan QR code when rider arrives at your doorstep</div>
+                </span>
+              </span>
+              <span class="tier-option-fee">⚡ Instant</span>
+            </label>
+
+            <label class="tier-option">
+              <span class="tier-option-left">
+                <input type="radio" name="fkPayment" value="Cash on Delivery (COD)" />
+                <span>
+                  <div class="tier-option-title">Cash on Delivery (COD)</div>
+                  <div class="tier-option-sub">Pay cash directly after checking your items</div>
+                </span>
+              </span>
+              <span class="tier-option-fee">💵 Cash</span>
+            </label>
+
+            <label class="tier-option">
+              <span class="tier-option-left">
+                <input type="radio" name="fkPayment" value="WhatsApp Pay / Direct Confirm" />
+                <span>
+                  <div class="tier-option-title">WhatsApp Direct Confirmation</div>
+                  <div class="tier-option-sub">Send invoice sheet &amp; confirm directly on WhatsApp</div>
+                </span>
+              </span>
+              <span class="tier-option-fee">💬 Fast</span>
+            </label>
+          </div>
+
+          <div class="fk-pay-total-bar">
+            <span>Total Payable</span>
+            <strong id="fkStep3Total">₹0</strong>
+          </div>
+
+          <div class="fk-step-actions row">
+            <button type="button" class="btn btn-outline-dark" data-fk-goto="2">← Back</button>
+            <button type="button" class="btn btn-emerald flex-1" id="confirmPlaceOrderBtn">
+              ✓ Confirm &amp; Generate Order Sheet
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location / Delivery Zone Picker Modal -->
+  <div class="modal no-print" id="locationModal" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="locationModalTitle">Select Delivery Area &amp; Zone</h2>
+          <p>Delivery available across Campierganj &amp; nearby areas (8 AM – 9 PM)</p>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="locationModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section-label">Popular Campierganj Landmarks</div>
+        <div class="landmark-grid" id="landmarkGrid"></div>
+
+        <div class="modal-section-label" style="margin-top: 18px;">Delivery Charge Tier</div>
+        <div class="tier-radio-group" id="modalTierGroup"></div>
+
+        <div class="modal-note">
+          🎁 Orders of <strong>₹599 or more</strong> automatically qualify for <strong>FREE Delivery</strong> within 6 KM!
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-gold full-width" data-close-modal="locationModal">Save Delivery Area</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Product Detail Modal -->
+  <div class="modal no-print" id="productModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
+    <div class="modal-card modal-product-card">
+      <button type="button" class="icon-close-btn modal-float-close" data-close-modal="productModal" aria-label="Close">✕</button>
+      <div class="pm-art" id="pmArt"></div>
+      <div class="pm-info">
+        <div class="pm-badges" id="pmBadges"></div>
+        <h2 id="pmTitle"></h2>
+        <p class="pm-unit" id="pmUnit"></p>
+        <p class="pm-desc" id="pmDesc"></p>
+        <div class="pm-meta-row">
+          <span>🛵 30–60 Min Delivery</span>
+          <span>✓ Freshness Checked</span>
+        </div>
+        <div class="pm-buy-row">
+          <div class="pm-price-block">
+            <span class="pm-price" id="pmPrice"></span>
+            <span class="pm-mrp" id="pmMrp"></span>
+          </div>
+          <div class="pm-cta-group">
+            <div id="pmActionWrap"></div>
+            <button type="button" class="btn btn-flipkart btn-sm" id="pmBuyNowBtn">⚡ Buy Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Confirmation, Tracker & Printable Flipkart-Style Order Sheet Modal -->
+  <div class="modal" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" hidden>
+    <div class="modal-card modal-order-card">
+      <div class="modal-head no-print">
+        <div>
+          <span class="order-id-pill" id="orderIdPill">Order #NN-1001</span>
+          <h2 id="orderModalTitle">Order Confirmed!</h2>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="orderModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Live Demo Delivery Tracker -->
+        <div class="tracker-box no-print">
+          <div class="tracker-top">
+            <div>
+              <strong id="trackerStatusTitle">Order Received at NapNow Hub</strong>
+              <p id="trackerStatusSub">Estimated delivery in 30–60 minutes • Campierganj</p>
+            </div>
+            <button type="button" class="btn-sim-step" id="advanceTrackerBtn">Simulate Next Step →</button>
+          </div>
+          <div class="tracker-steps" id="trackerSteps">
+            <div class="t-step active"><span class="t-dot">1</span><span>Confirmed</span></div>
+            <div class="t-step"><span class="t-dot">2</span><span>Packing</span></div>
+            <div class="t-step"><span class="t-dot">3</span><span>On Way</span></div>
+            <div class="t-step"><span class="t-dot">4</span><span>Delivered</span></div>
+          </div>
+        </div>
+
+        <!-- Official Printable Order Invoice / Dispatch Sheet -->
+        <div class="invoice-sheet" id="invoiceSheet">
+          <div class="inv-head">
+            <div class="inv-brand">
+              <strong>NapNow — Express Grocery</strong>
+              <span>Campierganj &amp; Nearby Areas • Helpline: 9235065272</span>
+            </div>
+            <div class="inv-meta">
+              <span class="inv-badge">ORDER SHEET / INVOICE</span>
+              <strong id="invOrderId">#NN-1001</strong>
+              <span id="invDate">15 Dec 2026</span>
+            </div>
+          </div>
+
+          <div class="inv-customer-grid">
+            <div>
+              <small>DELIVER TO</small>
+              <strong id="invCustName">Customer</strong>
+              <div id="invCustPhone"></div>
+              <div id="invCustAddr"></div>
+            </div>
+            <div>
+              <small>DISPATCH DETAILS</small>
+              <div><strong>Area:</strong> <span id="invArea"></span></div>
+              <div><strong>Slot:</strong> <span id="invSlot"></span></div>
+              <div><strong>Payment:</strong> <span id="invPayment"></span></div>
+            </div>
+          </div>
+
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="invTableBody"></tbody>
+          </table>
+
+          <div class="inv-totals">
+            <div><span>Items Subtotal</span><strong id="invSubtotal">₹0</strong></div>
+            <div class="inv-save"><span>You Saved (MRP)</span><strong id="invSavings">-₹0</strong></div>
+            <div><span>Delivery (<span id="invTierNote"></span>)</span><strong id="invDelivery">FREE</strong></div>
+            <div class="inv-grand"><span>GRAND TOTAL</span><strong id="invGrandTotal">₹0</strong></div>
+          </div>
+
+          <div class="inv-foot-note">
+            Thank you for shopping with NapNow! Delivery in 30–60 mins (8 AM – 9 PM).
+          </div>
+        </div>
+
+        <!-- Sheet Print/Download & WhatsApp Buttons -->
+        <div class="sheet-actions-grid no-print">
+          <button type="button" class="btn btn-gold" id="printSheetBtn">🖨️ Print / Save PDF Sheet</button>
+          <button type="button" class="btn btn-outline-dark" id="downloadSheetBtn">⬇️ Download Order Slip</button>
+        </div>
+
+        <div class="wa-preview-box no-print">
+          <div class="wa-preview-head">
+            <span>💬 WhatsApp Message for <strong id="waTargetDisplay">+91 88149 56466</strong></span>
+            <button type="button" class="copy-wa-btn" id="copyWaBtn">📋 Copy Message</button>
+          </div>
+          <pre class="wa-message-text" id="waMessagePreview"></pre>
+        </div>
+
+        <div class="order-modal-actions no-print">
+          <a id="openWaLink" class="btn btn-emerald full-width" href="https://wa.me/918814956466" target="_blank" rel="noopener noreferrer">
+            💬 Send Order on WhatsApp
+          </a>
+          <button type="button" class="btn btn-outline-dark full-width" id="startNewOrderBtn">Continue Shopping</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flipkart-Style My Orders Modal -->
+  <div class="modal no-print" id="myOrdersModal" role="dialog" aria-modal="true" aria-labelledby="myOrdersTitle" hidden>
+    <div class="modal-card modal-order-card">
+      <div class="modal-head">
+        <div>
+          <span class="order-id-pill">MY ORDERS</span>
+          <h2 id="myOrdersTitle">Your NapNow Orders</h2>
+          <p>Live tracking synced with NapNow Campierganj Dashboard</p>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="myOrdersModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="myOrdersList"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Admin Password Login Modal -->
+  <div class="modal no-print" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle" hidden>
+    <div class="modal-card modal-login-card">
+      <div class="modal-head">
+        <div>
+          <span class="order-id-pill">RESTRICTED</span>
+          <h2 id="adminLoginTitle">Admin Access</h2>
+          <p>Enter store owner password to manage products, upload photos &amp; view orders.</p>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="adminLoginModal" aria-label="Close">✕</button>
+      </div>
+      <form class="modal-body" id="adminLoginForm" novalidate>
+        <div class="form-row">
+          <label for="adminPassInput">Admin Password</label>
+          <div class="pass-input-wrap">
+            <input type="password" id="adminPassInput" placeholder="Enter password..." autocomplete="current-password" required />
+            <button type="button" class="pass-toggle-btn" id="togglePassVisBtn" aria-label="Show password">👁️</button>
+          </div>
+          <span class="field-error" id="adminLoginErr"></span>
+        </div>
+        <button type="submit" class="btn btn-gold full-width" style="margin-top: 12px;">Unlock Admin Studio →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden Admin Studio Panel Modal -->
+  <div class="modal no-print" id="adminPanelModal" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle" hidden>
+    <div class="modal-card modal-admin-card">
+      <div class="modal-head admin-head">
+        <div>
+          <span class="order-id-pill">ADMIN STUDIO</span>
+          <h2 id="adminPanelTitle">NapNow Store Manager</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <a href="admin.html" class="btn btn-gold btn-sm">🚀 Full Dashboard</a>
+          <button type="button" class="icon-close-btn" data-close-modal="adminPanelModal" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs" id="adminTabs">
+        <button type="button" class="admin-tab active" data-admin-tab="products">📦 Products &amp; Upload</button>
+        <button type="button" class="admin-tab" data-admin-tab="orders">📊 Orders Sheet (<span id="adminOrderCount">0</span>)</button>
+        <button type="button" class="admin-tab" data-admin-tab="settings">⚙️ Store &amp; Password</button>
+      </div>
+
+      <div class="modal-body admin-body">
+        <!-- TAB 1: PRODUCTS & UPLOAD -->
+        <section id="adminTabProducts">
+          <form class="admin-upload-card" id="adminProductForm" novalidate>
+            <div class="admin-form-head">
+              <h3 id="adminFormTitle">➕ Add / Upload New Product</h3>
+              <button type="button" class="reset-filters-btn" id="cancelEditProductBtn" hidden>Cancel Edit</button>
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="admin-photo-uploader">
+                <div class="admin-photo-preview" id="adminPhotoPreview">
+                  <span>No photo selected</span>
+                </div>
+                <label class="btn btn-outline-dark full-width upload-file-label">
+                  📷 Upload Photo from Phone / PC
+                  <input type="file" id="adminImageFile" accept="image/*" hidden />
+                </label>
+                <div class="form-row" style="margin-top: 8px;">
+                  <label for="adminImageUrl">Or Paste Image URL</label>
+                  <input type="url" id="adminImageUrl" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="admin-fields-col">
+                <div class="form-row">
+                  <label for="adminProdName">Product Name *</label>
+                  <input type="text" id="adminProdName" placeholder="e.g. Parle-G Gold Biscuits" required />
+                </div>
+
+                <div class="form-grid-3">
+                  <div class="form-row">
+                    <label for="adminProdCat">Category</label>
+                    <select id="adminProdCat">
+                      <option value="grocery">Grocery</option>
+                      <option value="fruits">Fruits</option>
+                      <option value="vegetables">Vegetables</option>
+                      <option value="dairy">Dairy</option>
+                      <option value="bakery">Bakery</option>
+                      <option value="stationery">Stationery</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <label for="adminProdUnit">Pack / Unit *</label>
+                    <input type="text" id="adminProdUnit" placeholder="e.g. 500 g Pack" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="adminProdStatus">Status</label>
+                    <select id="adminProdStatus">
+                      <option value="live">🟢 Live</option>
+                      <option value="sold_out">🔴 Sold Out</option>
+                      <option value="hidden">⚫ Hidden</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid-3">
+                  <div class="form-row">
+                    <label for="adminProdPrice">Price (₹) *</label>
+                    <input type="number" id="adminProdPrice" min="1" placeholder="55" required />
+                  </div>
+                  <div class="form-row">
+                    <label for="adminProdMrp">MRP (₹)</label>
+                    <input type="number" id="adminProdMrp" min="1" placeholder="65" />
+                  </div>
+                  <div class="form-row">
+                    <label for="adminProdFit">Photo Fit</label>
+                    <select id="adminProdFit">
+                      <option value="contain">Contain (Packets)</option>
+                      <option value="cover">Cover (Fruits/Veg)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-row">
+                    <label for="adminProdBadge">Badge Label</label>
+                    <input type="text" id="adminProdBadge" placeholder="New Arrival" />
+                  </div>
+                  <div class="form-row">
+                    <label for="adminProdDesc">Short Description</label>
+                    <input type="text" id="adminProdDesc" placeholder="Fresh stock at NapNow..." />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-emerald full-width" id="adminSaveProdBtn">
+                  ✓ Save Product to Storefront
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="admin-list-head">
+            <h3>Active Inventory (<span id="adminInvCount">28</span>)</h3>
+            <div class="admin-list-tools">
+              <input type="search" id="adminInvSearch" placeholder="Filter inventory..." class="admin-search-input" />
+              <button type="button" class="btn btn-outline-dark btn-sm" id="resetDefaultCatalogBtn">↺ Restore Default 28</button>
+            </div>
+          </div>
+
+          <div class="admin-inv-list" id="adminInvList"></div>
+        </section>
+
+        <!-- TAB 2: ORDERS SHEET -->
+        <section id="adminTabOrders" hidden>
+          <div class="admin-list-head">
+            <div>
+              <h3>Orders Sheet (Campierganj Hub)</h3>
+              <p class="admin-sub">Every placed order appears here. Update status, print dispatch sheets, or export CSV.</p>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" id="exportOrdersCsvBtn">⬇️ Export Sheet (.CSV)</button>
+          </div>
+
+          <div class="orders-table-wrap">
+            <table class="orders-sheet-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer &amp; Phone</th>
+                  <th>Location</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Sheet</th>
+                </tr>
+              </thead>
+              <tbody id="adminOrdersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 3: SETTINGS & PASSWORD -->
+        <section id="adminTabSettings" hidden>
+          <form class="admin-upload-card" id="adminSettingsForm">
+            <h3>Store Configuration &amp; Admin Password</h3>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="setWaNumber">WhatsApp Order Number (with 91)</label>
+                <input type="text" id="setWaNumber" />
+              </div>
+              <div class="form-row">
+                <label for="setFreeMin">Free Delivery Minimum (₹)</label>
+                <input type="number" id="setFreeMin" min="0" />
+              </div>
+            </div>
+            <div class="form-grid-2" style="margin-top: 10px;">
+              <div class="form-row">
+                <label for="setFee24">2–4 KM Delivery Fee (₹)</label>
+                <input type="number" id="setFee24" min="0" />
+              </div>
+              <div class="form-row">
+                <label for="setFee46">4–6 KM Delivery Fee (₹)</label>
+                <input type="number" id="setFee46" min="0" />
+              </div>
+            </div>
+            <div class="form-row" style="margin-top: 10px;">
+              <label for="setNewPassword">New Admin Password (leave blank to keep current)</label>
+              <input type="password" id="setNewPassword" placeholder="Enter new password..." />
+            </div>
+            <button type="submit" class="btn btn-emerald full-width" style="margin-top: 14px;">Save Store Settings</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Toast Notification Container -->
+  <div class="toast-container no-print" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

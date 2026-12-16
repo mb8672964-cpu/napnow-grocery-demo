@@ -1,0 +1,1506 @@
+/**
+ * NapNow Storefront Controller (index.html)
+ * Synced live with Partner Dashboard (admin.html) via shared NapNowStore
+ */
+(function () {
+  'use strict';
+
+  const DATA = window.NapNowData;
+  const ICONS = window.NapNowIcons;
+  const S = window.NapNowStore;
+
+  let persisted = S.loadPersistedState();
+  S.syncTierFees(persisted.settings);
+
+  const state = {
+    products: persisted.products,
+    orders: persisted.orders,
+    settings: persisted.settings,
+    adminPassword: persisted.adminPassword,
+    adminUnlocked: S.safeReadSession(S.ADMIN_SESSION_KEY),
+    adminTab: 'products',
+    editingProductId: null,
+    adminDraftImage: '',
+    cart: persisted.cart,
+    category: 'all',
+    filterTag: 'all',
+    sortBy: 'featured',
+    search: '',
+    selectedTier: persisted.selectedTier,
+    selectedLandmark: persisted.selectedLandmark,
+    customer: persisted.customer,
+    fkStep: 1,
+    activeProductId: null,
+    activeOrder: null,
+    trackerStage: 0,
+    lastWaMessage: ''
+  };
+
+  let productMap = Object.create(null);
+
+  function rebuildProductMap() {
+    productMap = Object.create(null);
+    state.products.forEach(function (p) {
+      productMap[p.id] = p;
+    });
+  }
+  rebuildProductMap();
+
+  function persistState(warnOnFail) {
+    const ok = S.savePersistedState(state);
+    if (!ok && warnOnFail) {
+      showToast('Storage nearly full — try using smaller uploaded images.');
+    }
+  }
+
+  // DOM References
+  const el = {
+    headerLogo: document.getElementById('headerLogo'),
+    footerLogo: document.getElementById('footerLogo'),
+    secretAdminTrigger: document.getElementById('secretAdminTrigger'),
+    headerLocationText: document.getElementById('headerLocationText'),
+    locationTrigger: document.getElementById('locationTrigger'),
+    searchInput: document.getElementById('searchInput'),
+    searchClear: document.getElementById('searchClear'),
+    storeStatusPill: document.getElementById('storeStatusPill'),
+    storeStatusText: document.getElementById('storeStatusText'),
+    myOrdersTrigger: document.getElementById('myOrdersTrigger'),
+    myOrdersCount: document.getElementById('myOrdersCount'),
+    cartTrigger: document.getElementById('cartTrigger'),
+    headerCartSummary: document.getElementById('headerCartSummary'),
+    deliveryProgressStrip: document.getElementById('deliveryProgressStrip'),
+    progressMessage: document.getElementById('progressMessage'),
+    toggleOfferModeBtn: document.getElementById('toggleOfferModeBtn'),
+    headerProgressFill: document.getElementById('headerProgressFill'),
+    loadSampleCartBtn: document.getElementById('loadSampleCartBtn'),
+    openZoneModalHero: document.getElementById('openZoneModalHero'),
+    jumpDairyBtn: document.getElementById('jumpDairyBtn'),
+    categoryPills: document.getElementById('categoryPills'),
+    filterChips: document.getElementById('filterChips'),
+    sortSelect: document.getElementById('sortSelect'),
+    catalogTitle: document.getElementById('catalogTitle'),
+    catalogCount: document.getElementById('catalogCount'),
+    resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+    productGrid: document.getElementById('productGrid'),
+    emptyCatalog: document.getElementById('emptyCatalog'),
+    emptyResetBtn: document.getElementById('emptyResetBtn'),
+    infoRate24: document.getElementById('infoRate24'),
+    infoRate46: document.getElementById('infoRate46'),
+    infoFreeMin: document.getElementById('infoFreeMin'),
+    infoWaLink: document.getElementById('infoWaLink'),
+    mobileCartBar: document.getElementById('mobileCartBar'),
+    mobileCartCount: document.getElementById('mobileCartCount'),
+    mobileCartTotal: document.getElementById('mobileCartTotal'),
+    mobileCartBtn: document.getElementById('mobileCartBtn'),
+    backdrop: document.getElementById('backdrop'),
+    cartDrawer: document.getElementById('cartDrawer'),
+    closeCartBtn: document.getElementById('closeCartBtn'),
+    drawerProgressBox: document.getElementById('drawerProgressBox'),
+    drawerProgressText: document.getElementById('drawerProgressText'),
+    drawerProgressFill: document.getElementById('drawerProgressFill'),
+    cartEmptyState: document.getElementById('cartEmptyState'),
+    cartPopulatedState: document.getElementById('cartPopulatedState'),
+    emptyShopBtn: document.getElementById('emptyShopBtn'),
+    emptySampleBtn: document.getElementById('emptySampleBtn'),
+    cartItemsList: document.getElementById('cartItemsList'),
+    upsellBox: document.getElementById('upsellBox'),
+    upsellTitle: document.getElementById('upsellTitle'),
+    upsellList: document.getElementById('upsellList'),
+    cartTierGroup: document.getElementById('cartTierGroup'),
+    billItemCount: document.getElementById('billItemCount'),
+    billSubtotal: document.getElementById('billSubtotal'),
+    billSavings: document.getElementById('billSavings'),
+    billZoneNote: document.getElementById('billZoneNote'),
+    billDelivery: document.getElementById('billDelivery'),
+    billTotal: document.getElementById('billTotal'),
+    drawerFoot: document.getElementById('drawerFoot'),
+    footTotalAmt: document.getElementById('footTotalAmt'),
+    proceedCheckoutBtn: document.getElementById('proceedCheckoutBtn'),
+
+    // Flipkart 3-Step Checkout Modal
+    flipkartCheckoutModal: document.getElementById('flipkartCheckoutModal'),
+    fkStepper: document.getElementById('fkStepper'),
+    fkStep1: document.getElementById('fkStep1'),
+    fkStep2: document.getElementById('fkStep2'),
+    fkStep3: document.getElementById('fkStep3'),
+    custName: document.getElementById('custName'),
+    custPhone: document.getElementById('custPhone'),
+    custLandmark: document.getElementById('custLandmark'),
+    custAddress: document.getElementById('custAddress'),
+    addrTypeGroup: document.getElementById('addrTypeGroup'),
+    custSlot: document.getElementById('custSlot'),
+    errName: document.getElementById('errName'),
+    errPhone: document.getElementById('errPhone'),
+    errAddress: document.getElementById('errAddress'),
+    fkNextToSummaryBtn: document.getElementById('fkNextToSummaryBtn'),
+    fkSumName: document.getElementById('fkSumName'),
+    fkSumType: document.getElementById('fkSumType'),
+    fkSumAddrText: document.getElementById('fkSumAddrText'),
+    fkSumPhoneText: document.getElementById('fkSumPhoneText'),
+    fkSumSlot: document.getElementById('fkSumSlot'),
+    fkSummaryItems: document.getElementById('fkSummaryItems'),
+    fkPriceCount: document.getElementById('fkPriceCount'),
+    fkPriceMrp: document.getElementById('fkPriceMrp'),
+    fkPriceDiscount: document.getElementById('fkPriceDiscount'),
+    fkPriceDelivery: document.getElementById('fkPriceDelivery'),
+    fkPriceTotal: document.getElementById('fkPriceTotal'),
+    fkSavingsBanner: document.getElementById('fkSavingsBanner'),
+    fkNextToPaymentBtn: document.getElementById('fkNextToPaymentBtn'),
+    fkPaymentGroup: document.getElementById('fkPaymentGroup'),
+    fkStep3Total: document.getElementById('fkStep3Total'),
+    confirmPlaceOrderBtn: document.getElementById('confirmPlaceOrderBtn'),
+
+    // Location, Product & My Orders Modals
+    locationModal: document.getElementById('locationModal'),
+    landmarkGrid: document.getElementById('landmarkGrid'),
+    modalTierGroup: document.getElementById('modalTierGroup'),
+    productModal: document.getElementById('productModal'),
+    pmArt: document.getElementById('pmArt'),
+    pmBadges: document.getElementById('pmBadges'),
+    pmTitle: document.getElementById('pmTitle'),
+    pmUnit: document.getElementById('pmUnit'),
+    pmDesc: document.getElementById('pmDesc'),
+    pmPrice: document.getElementById('pmPrice'),
+    pmMrp: document.getElementById('pmMrp'),
+    pmActionWrap: document.getElementById('pmActionWrap'),
+    pmBuyNowBtn: document.getElementById('pmBuyNowBtn'),
+    myOrdersModal: document.getElementById('myOrdersModal'),
+    myOrdersList: document.getElementById('myOrdersList'),
+
+    // Order Confirmation & Printable Sheet Modal
+    orderModal: document.getElementById('orderModal'),
+    orderIdPill: document.getElementById('orderIdPill'),
+    trackerStatusTitle: document.getElementById('trackerStatusTitle'),
+    trackerStatusSub: document.getElementById('trackerStatusSub'),
+    trackerSteps: document.getElementById('trackerSteps'),
+    advanceTrackerBtn: document.getElementById('advanceTrackerBtn'),
+    invOrderId: document.getElementById('invOrderId'),
+    invDate: document.getElementById('invDate'),
+    invCustName: document.getElementById('invCustName'),
+    invCustPhone: document.getElementById('invCustPhone'),
+    invCustAddr: document.getElementById('invCustAddr'),
+    invArea: document.getElementById('invArea'),
+    invSlot: document.getElementById('invSlot'),
+    invPayment: document.getElementById('invPayment'),
+    invTableBody: document.getElementById('invTableBody'),
+    invSubtotal: document.getElementById('invSubtotal'),
+    invSavings: document.getElementById('invSavings'),
+    invTierNote: document.getElementById('invTierNote'),
+    invDelivery: document.getElementById('invDelivery'),
+    invGrandTotal: document.getElementById('invGrandTotal'),
+    printSheetBtn: document.getElementById('printSheetBtn'),
+    downloadSheetBtn: document.getElementById('downloadSheetBtn'),
+    waTargetDisplay: document.getElementById('waTargetDisplay'),
+    copyWaBtn: document.getElementById('copyWaBtn'),
+    waMessagePreview: document.getElementById('waMessagePreview'),
+    openWaLink: document.getElementById('openWaLink'),
+    startNewOrderBtn: document.getElementById('startNewOrderBtn'),
+
+    // Hidden Admin Login & Studio Modals
+    adminLoginModal: document.getElementById('adminLoginModal'),
+    adminLoginForm: document.getElementById('adminLoginForm'),
+    adminPassInput: document.getElementById('adminPassInput'),
+    togglePassVisBtn: document.getElementById('togglePassVisBtn'),
+    adminLoginErr: document.getElementById('adminLoginErr'),
+    adminPanelModal: document.getElementById('adminPanelModal'),
+    adminTabs: document.getElementById('adminTabs'),
+    adminOrderCount: document.getElementById('adminOrderCount'),
+    adminTabProducts: document.getElementById('adminTabProducts'),
+    adminTabOrders: document.getElementById('adminTabOrders'),
+    adminTabSettings: document.getElementById('adminTabSettings'),
+    adminProductForm: document.getElementById('adminProductForm'),
+    adminFormTitle: document.getElementById('adminFormTitle'),
+    cancelEditProductBtn: document.getElementById('cancelEditProductBtn'),
+    adminPhotoPreview: document.getElementById('adminPhotoPreview'),
+    adminImageFile: document.getElementById('adminImageFile'),
+    adminImageUrl: document.getElementById('adminImageUrl'),
+    adminProdName: document.getElementById('adminProdName'),
+    adminProdCat: document.getElementById('adminProdCat'),
+    adminProdUnit: document.getElementById('adminProdUnit'),
+    adminProdStatus: document.getElementById('adminProdStatus'),
+    adminProdPrice: document.getElementById('adminProdPrice'),
+    adminProdMrp: document.getElementById('adminProdMrp'),
+    adminProdFit: document.getElementById('adminProdFit'),
+    adminProdBadge: document.getElementById('adminProdBadge'),
+    adminProdDesc: document.getElementById('adminProdDesc'),
+    adminInvCount: document.getElementById('adminInvCount'),
+    adminInvSearch: document.getElementById('adminInvSearch'),
+    resetDefaultCatalogBtn: document.getElementById('resetDefaultCatalogBtn'),
+    adminInvList: document.getElementById('adminInvList'),
+    adminOrdersBody: document.getElementById('adminOrdersBody'),
+    exportOrdersCsvBtn: document.getElementById('exportOrdersCsvBtn'),
+    adminSettingsForm: document.getElementById('adminSettingsForm'),
+    setWaNumber: document.getElementById('setWaNumber'),
+    setFreeMin: document.getElementById('setFreeMin'),
+    setFee24: document.getElementById('setFee24'),
+    setFee46: document.getElementById('setFee46'),
+    setNewPassword: document.getElementById('setNewPassword'),
+    toastContainer: document.getElementById('toastContainer')
+  };
+
+  function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    el.toastContainer.appendChild(toast);
+    setTimeout(function () { toast.remove(); }, 2600);
+  }
+
+  function updateStoreStatus() {
+    const hour = new Date().getHours();
+    const isOpen = hour >= 8 && hour < 21;
+    if (isOpen) {
+      el.storeStatusPill.classList.remove('after-hours');
+      el.storeStatusText.textContent = 'Open Now • 8 AM–9 PM';
+    } else {
+      el.storeStatusPill.classList.add('after-hours');
+      el.storeStatusText.textContent = 'Pre-Order • Opens 8 AM';
+    }
+  }
+
+  function updateCartQty(productId, delta) {
+    const product = productMap[productId];
+    if (!product) return;
+    if (delta > 0 && product.status !== 'live') {
+      showToast(product.name + ' is currently Sold Out!');
+      return;
+    }
+
+    const current = state.cart[productId] || 0;
+    const next = current + delta;
+
+    if (next <= 0) {
+      delete state.cart[productId];
+      showToast('Removed ' + product.name + ' from cart');
+    } else {
+      state.cart[productId] = next;
+      if (current === 0) {
+        showToast('Added ' + product.name + ' to cart');
+      }
+    }
+    persistState(false);
+    renderAllInteractive();
+  }
+
+  function renderStepperHtml(product, qty) {
+    if (product.status !== 'live') {
+      return '<button type="button" class="add-btn disabled" disabled>SOLD OUT</button>';
+    }
+    if (!qty || qty <= 0) {
+      return '<button type="button" class="add-btn" data-action="add" data-id="' + S.escapeHtml(product.id) + '">ADD</button>';
+    }
+    return (
+      '<div class="qty-stepper" aria-label="Quantity controls">' +
+        '<button type="button" data-action="dec" data-id="' + S.escapeHtml(product.id) + '" aria-label="Decrease quantity">−</button>' +
+        '<span>' + qty + '</span>' +
+        '<button type="button" data-action="inc" data-id="' + S.escapeHtml(product.id) + '" aria-label="Increase quantity">+</button>' +
+      '</div>'
+    );
+  }
+
+  function getVisibleProducts() {
+    return state.products.filter(function (p) {
+      return p.status !== 'hidden';
+    });
+  }
+
+  function getFilteredProducts() {
+    const q = state.search.trim().toLowerCase();
+    let list = getVisibleProducts().filter(function (p) {
+      if (state.category !== 'all' && p.category !== state.category) return false;
+      if (state.filterTag !== 'all' && (!Array.isArray(p.tags) || p.tags.indexOf(state.filterTag) === -1)) return false;
+      if (q) {
+        const hay = (p.name + ' ' + p.category + ' ' + p.unit + ' ' + (p.desc || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    if (state.sortBy === 'price-asc') {
+      list = list.slice().sort(function (a, b) { return a.price - b.price; });
+    } else if (state.sortBy === 'price-desc') {
+      list = list.slice().sort(function (a, b) { return b.price - a.price; });
+    } else if (state.sortBy === 'savings') {
+      list = list.slice().sort(function (a, b) {
+        const pctA = ((a.mrp || a.price) - a.price) / (a.mrp || a.price || 1);
+        const pctB = ((b.mrp || b.price) - b.price) / (b.mrp || b.price || 1);
+        return pctB - pctA;
+      });
+    }
+    return list;
+  }
+
+  function renderCategories() {
+    const visible = getVisibleProducts();
+    el.categoryPills.innerHTML = DATA.CATEGORIES.map(function (cat) {
+      const count = cat.id === 'all'
+        ? visible.length
+        : visible.filter(function (p) { return p.category === cat.id; }).length;
+      const activeClass = state.category === cat.id ? ' active' : '';
+      return (
+        '<button type="button" role="tab" aria-selected="' + (state.category === cat.id ? 'true' : 'false') +
+        '" class="cat-pill' + activeClass + '" data-cat="' + cat.id + '">' +
+          '<span>' + cat.icon + '</span>' +
+          '<span>' + S.escapeHtml(cat.name) + '</span>' +
+          '<span class="cat-pill-count">' + count + '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function renderCatalog() {
+    const list = getFilteredProducts();
+    const activeCat = DATA.CATEGORIES.find(function (c) { return c.id === state.category; }) || DATA.CATEGORIES[0];
+    const hasCustomFilter = state.category !== 'all' || state.filterTag !== 'all' || state.search.trim() !== '' || state.sortBy !== 'featured';
+
+    el.catalogTitle.textContent = state.search.trim()
+      ? 'Results for "' + state.search.trim() + '"'
+      : activeCat.name;
+    el.catalogCount.textContent = 'Showing ' + list.length + (list.length === 1 ? ' product' : ' products') + ' • 30–60 min delivery in Campierganj';
+    el.resetFiltersBtn.hidden = !hasCustomFilter;
+
+    if (list.length === 0) {
+      el.productGrid.innerHTML = '';
+      el.emptyCatalog.hidden = false;
+      return;
+    }
+
+    el.emptyCatalog.hidden = true;
+    el.productGrid.innerHTML = list.map(function (p) {
+      const qty = state.cart[p.id] || 0;
+      const mrp = p.mrp || p.price;
+      const discountPct = mrp > p.price ? Math.round(((mrp - p.price) / mrp) * 100) : 0;
+      const soldOut = p.status === 'sold_out';
+      return (
+        '<article class="product-card' + (soldOut ? ' is-sold-out' : '') + '" data-product-card="' + S.escapeHtml(p.id) + '">' +
+          '<button type="button" class="product-art-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '" aria-label="View ' + S.escapeHtml(p.name) + '">' +
+            S.renderProductImgHtml(p, 'product-photo') +
+            (discountPct > 0 && !soldOut ? '<span class="discount-tag">' + discountPct + '% OFF</span>' : '') +
+            (!soldOut ? '<span class="eta-tag">⚡ 30–60m</span>' : '') +
+            (soldOut ? '<div class="sold-out-overlay"><span class="sold-out-stamp">SOLD OUT</span></div>' : '') +
+          '</button>' +
+          '<div class="product-meta">' +
+            '<span class="product-badge">' + S.escapeHtml(p.badge || 'Fresh') + '</span>' +
+            '<span class="rating-pill">' + S.escapeHtml(p.rating || '4.5') + ' ★</span>' +
+          '</div>' +
+          '<button type="button" class="product-title-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '">' +
+            S.escapeHtml(p.name) +
+          '</button>' +
+          '<div class="product-unit">' + S.escapeHtml(p.unit) + ' • <span class="rating-count">(' + S.escapeHtml(p.reviews || 84) + ')</span></div>' +
+          '<div class="product-bottom">' +
+            '<div class="price-wrap">' +
+              '<span class="price-now">' + S.formatINR(p.price) + '</span>' +
+              (mrp > p.price ? '<span class="price-mrp">' + S.formatINR(mrp) + '</span>' : '') +
+            '</div>' +
+            renderStepperHtml(p, qty) +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+  }
+
+  function renderProgressAndHeader(totals) {
+    el.headerLocationText.textContent = state.selectedLandmark + ' (' + totals.tier.shortLabel + ')';
+    el.myOrdersCount.textContent = state.orders.length;
+    el.infoRate24.textContent = S.formatINR(state.settings.fee24);
+    el.infoRate46.textContent = S.formatINR(state.settings.fee46);
+    el.infoFreeMin.textContent = state.settings.freeDeliveryThreshold;
+    el.infoWaLink.href = 'https://wa.me/' + state.settings.whatsappNumber;
+    el.infoWaLink.textContent = '💬 Order WhatsApp: +' + state.settings.whatsappNumber;
+
+    if (totals.itemCount === 0) {
+      el.headerCartSummary.textContent = 'My Cart';
+      el.mobileCartBar.hidden = true;
+      document.body.classList.remove('has-mobile-cart');
+    } else {
+      el.headerCartSummary.textContent = totals.itemCount + (totals.itemCount === 1 ? ' item • ' : ' items • ') + S.formatINR(totals.grandTotal);
+      el.mobileCartBar.hidden = false;
+      el.mobileCartCount.textContent = totals.itemCount + (totals.itemCount === 1 ? ' item' : ' items') + (totals.deliveryFee === 0 ? ' • FREE Delivery' : ' • +' + S.formatINR(totals.deliveryFee) + ' delivery');
+      el.mobileCartTotal.textContent = S.formatINR(totals.grandTotal);
+      document.body.classList.add('has-mobile-cart');
+    }
+
+    const minFree = Number(state.settings.freeDeliveryThreshold) || 599;
+    let pct = minFree > 0 ? Math.min(100, Math.round((totals.subtotal / minFree) * 100)) : 100;
+    let htmlMsg = '';
+    let unlocked = false;
+
+    if (totals.tier.id === 'launch') {
+      pct = 100;
+      unlocked = true;
+      htmlMsg = '🎉 <strong>Launch Offer Active:</strong> First 5 Orders get <strong>FREE Delivery</strong>!';
+      el.toggleOfferModeBtn.textContent = 'Test ' + S.formatINR(minFree) + ' Delivery Tier';
+    } else if (totals.unlockedByAmount) {
+      pct = 100;
+      unlocked = true;
+      htmlMsg = '🎁 <strong>FREE Delivery Unlocked!</strong> You saved ' + S.formatINR(totals.tier.fee) + ' on your ' + S.formatINR(minFree) + '+ order (within 6 KM).';
+      el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
+    } else if (totals.itemCount === 0) {
+      pct = 0;
+      htmlMsg = '🚚 Delivery: <strong>' + S.formatINR(state.settings.fee24) + ' (2–4 KM)</strong> • <strong>' + S.formatINR(state.settings.fee46) + ' (4–6 KM)</strong> • <strong>FREE on ' + S.formatINR(minFree) + '+</strong>!';
+      el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
+    } else {
+      htmlMsg = 'Add <strong>' + S.formatINR(totals.amountRemaining) + '</strong> more for <strong>FREE Delivery</strong> (saves ' + S.formatINR(totals.tier.fee) + ' • within 6 KM)';
+      el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
+    }
+
+    el.progressMessage.innerHTML = htmlMsg;
+    el.headerProgressFill.style.width = pct + '%';
+    el.deliveryProgressStrip.classList.toggle('unlocked', unlocked);
+
+    el.drawerProgressText.innerHTML = htmlMsg;
+    el.drawerProgressFill.style.width = pct + '%';
+    el.drawerProgressBox.classList.toggle('unlocked', unlocked);
+  }
+
+  function renderTierGroup(container, totals) {
+    container.innerHTML = DATA.DELIVERY_TIERS.map(function (tier) {
+      const selected = state.selectedTier === tier.id;
+      let feeLabel = tier.badge;
+      if (tier.id !== 'launch' && totals.unlockedByAmount && totals.itemCount > 0) {
+        feeLabel = '<span style="color:#0c831f">FREE (' + S.formatINR(state.settings.freeDeliveryThreshold) + '+)</span>';
+      }
+      return (
+        '<label class="tier-option' + (selected ? ' selected' : '') + '">' +
+          '<span class="tier-option-left">' +
+            '<input type="radio" name="' + container.id + '_tier" value="' + tier.id + '"' + (selected ? ' checked' : '') + ' />' +
+            '<span>' +
+              '<div class="tier-option-title">' + S.escapeHtml(tier.label) + '</div>' +
+              '<div class="tier-option-sub">' + S.escapeHtml(tier.distance) + '</div>' +
+            '</span>' +
+          '</span>' +
+          '<span class="tier-option-fee">' + feeLabel + '</span>' +
+        '</label>'
+      );
+    }).join('');
+  }
+
+  function renderCartDrawer(totals) {
+    renderTierGroup(el.cartTierGroup, totals);
+    renderTierGroup(el.modalTierGroup, totals);
+
+    if (totals.itemCount === 0) {
+      el.cartEmptyState.hidden = false;
+      el.cartPopulatedState.hidden = true;
+      el.drawerFoot.hidden = true;
+      return;
+    }
+
+    el.cartEmptyState.hidden = true;
+    el.cartPopulatedState.hidden = false;
+    el.drawerFoot.hidden = false;
+
+    el.cartItemsList.innerHTML = totals.items.map(function (entry) {
+      const p = entry.product;
+      return (
+        '<div class="cart-item-row">' +
+          '<div class="cart-item-thumb">' + S.renderProductImgHtml(p, '') + '</div>' +
+          '<div class="cart-item-info">' +
+            '<div class="cart-item-name">' + S.escapeHtml(p.name) + '</div>' +
+            '<div class="cart-item-unit">' + S.escapeHtml(p.unit) + ' • ' + S.formatINR(p.price) + ' each</div>' +
+            '<div class="cart-item-price">' + S.formatINR(entry.lineTotal) + '</div>' +
+          '</div>' +
+          '<div class="cart-item-actions">' +
+            renderStepperHtml(p, entry.qty) +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    if (totals.tier.id !== 'launch' && !totals.unlockedByAmount) {
+      const suggestions = state.products.filter(function (p) {
+        return p.status === 'live' && !state.cart[p.id];
+      }).sort(function (a, b) { return a.price - b.price; }).slice(0, 4);
+
+      if (suggestions.length > 0) {
+        el.upsellBox.hidden = false;
+        el.upsellTitle.textContent = 'Add ' + S.formatINR(totals.amountRemaining) + ' more to unlock FREE delivery:';
+        el.upsellList.innerHTML = suggestions.map(function (p) {
+          return (
+            '<div class="upsell-item">' +
+              '<div class="upsell-item-info">' +
+                '<div class="upsell-item-title">' + S.escapeHtml(p.name) + '</div>' +
+                '<div class="upsell-item-price">' + S.formatINR(p.price) + '</div>' +
+              '</div>' +
+              '<button type="button" class="upsell-add-btn" data-action="add" data-id="' + S.escapeHtml(p.id) + '">+ Add</button>' +
+            '</div>'
+          );
+        }).join('');
+      } else {
+        el.upsellBox.hidden = true;
+      }
+    } else {
+      el.upsellBox.hidden = true;
+    }
+
+    el.billItemCount.textContent = totals.itemCount;
+    el.billSubtotal.textContent = S.formatINR(totals.subtotal);
+    el.billSavings.textContent = '-' + S.formatINR(totals.savings);
+    el.billZoneNote.textContent = '(' + totals.tier.distance + ')';
+    el.billDelivery.innerHTML = totals.deliveryFee === 0
+      ? '<span style="color:#0c831f;font-weight:800">FREE</span>'
+      : S.formatINR(totals.deliveryFee);
+    el.billTotal.textContent = S.formatINR(totals.grandTotal);
+    el.footTotalAmt.textContent = S.formatINR(totals.grandTotal);
+  }
+
+  function renderLandmarkSelectors() {
+    el.landmarkGrid.innerHTML = DATA.LANDMARKS.map(function (lm) {
+      const active = state.selectedLandmark === lm.name ? ' active' : '';
+      return (
+        '<button type="button" class="landmark-btn' + active + '" data-landmark="' + S.escapeHtml(lm.name) + '" data-default-tier="' + lm.defaultTier + '">' +
+          '📍 ' + S.escapeHtml(lm.name) +
+        '</button>'
+      );
+    }).join('');
+
+    el.custLandmark.innerHTML = DATA.LANDMARKS.map(function (lm) {
+      const selected = state.selectedLandmark === lm.name ? ' selected' : '';
+      return '<option value="' + S.escapeHtml(lm.name) + '"' + selected + '>' + S.escapeHtml(lm.name) + '</option>';
+    }).join('');
+  }
+
+  function renderProductModal() {
+    if (!state.activeProductId) return;
+    const p = productMap[state.activeProductId];
+    if (!p) return;
+    const qty = state.cart[p.id] || 0;
+    const mrp = p.mrp || p.price;
+    const discountPct = mrp > p.price ? Math.round(((mrp - p.price) / mrp) * 100) : 0;
+    const soldOut = p.status !== 'live';
+
+    el.pmArt.innerHTML = S.renderProductImgHtml(p, '');
+    el.pmBadges.innerHTML =
+      '<span class="rating-pill">' + S.escapeHtml(p.rating || '4.5') + ' ★</span>' +
+      '<span class="product-badge">' + S.escapeHtml(p.badge || 'Fresh') + '</span>' +
+      (discountPct > 0 ? '<span class="product-badge" style="background:#dbeafe;color:#1d4ed8">' + discountPct + '% OFF</span>' : '') +
+      (soldOut ? '<span class="product-badge" style="background:#fef2f2;color:#dc2626">SOLD OUT</span>' : '');
+    el.pmTitle.textContent = p.name;
+    el.pmUnit.textContent = p.unit + ' • ' + (p.reviews || 84) + ' Ratings';
+    el.pmDesc.textContent = p.desc || '';
+    el.pmPrice.textContent = S.formatINR(p.price);
+    el.pmMrp.textContent = mrp > p.price ? S.formatINR(mrp) : '';
+    el.pmActionWrap.innerHTML = renderStepperHtml(p, qty);
+    el.pmBuyNowBtn.hidden = soldOut;
+  }
+
+  function renderMyOrdersModal() {
+    if (state.orders.length === 0) {
+      el.myOrdersList.innerHTML = '<div style="text-align:center;padding:28px;color:#6b7280">You haven’t placed any orders yet.</div>';
+      return;
+    }
+    el.myOrdersList.innerHTML = '<div class="my-orders-stack">' + state.orders.map(function (o) {
+      const itemsText = o.items.map(function (it) { return it.name + ' ×' + it.qty; }).join(', ');
+      return (
+        '<div class="my-order-card">' +
+          '<div class="my-order-top">' +
+            '<div><strong>Order #' + S.escapeHtml(o.orderId) + '</strong> <small style="color:#6b7280">• ' + S.escapeHtml(o.createdAt) + '</small></div>' +
+            '<span class="order-status-pill ' + S.escapeHtml(o.status) + '">' + S.escapeHtml(o.status) + '</span>' +
+          '</div>' +
+          '<div class="my-order-items">' + S.escapeHtml(itemsText) + '</div>' +
+          '<div class="my-order-actions">' +
+            '<strong>Total: ' + S.formatINR(o.grandTotal) + '</strong>' +
+            '<div style="display:flex;gap:6px">' +
+              '<button type="button" class="btn btn-outline-dark btn-sm" data-reorder="' + S.escapeHtml(o.orderId) + '">↻ Reorder</button>' +
+              '<button type="button" class="btn btn-gold btn-sm" data-view-sheet="' + S.escapeHtml(o.orderId) + '">📄 Track &amp; Sheet</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('') + '</div>';
+  }
+
+  function renderAllInteractive() {
+    const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
+    renderCategories();
+    renderCatalog();
+    renderProgressAndHeader(totals);
+    renderCartDrawer(totals);
+    renderLandmarkSelectors();
+    if (!el.productModal.hidden) renderProductModal();
+    if (!el.myOrdersModal.hidden) renderMyOrdersModal();
+    if (!el.flipkartCheckoutModal.hidden && state.fkStep === 2) renderFlipkartSummary(totals);
+    if (!el.flipkartCheckoutModal.hidden && state.fkStep === 3) el.fkStep3Total.textContent = S.formatINR(totals.grandTotal);
+    if (!el.adminPanelModal.hidden) {
+      renderAdminInventory();
+      renderAdminOrdersSheet();
+    }
+  }
+
+  // Overlays
+  function closeAllOverlays() {
+    el.cartDrawer.hidden = true;
+    el.flipkartCheckoutModal.hidden = true;
+    el.locationModal.hidden = true;
+    el.productModal.hidden = true;
+    el.myOrdersModal.hidden = true;
+    el.orderModal.hidden = true;
+    el.adminLoginModal.hidden = true;
+    el.adminPanelModal.hidden = true;
+    el.backdrop.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  function openCartDrawer() {
+    closeAllOverlays();
+    el.backdrop.hidden = false;
+    el.cartDrawer.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function openModal(modalEl) {
+    closeAllOverlays();
+    el.backdrop.hidden = false;
+    modalEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function populateFormFromState() {
+    el.custName.value = state.customer.name || '';
+    el.custPhone.value = state.customer.phone || '';
+    el.custAddress.value = state.customer.address || '';
+    if (state.customer.slot) el.custSlot.value = state.customer.slot;
+    Array.prototype.forEach.call(el.addrTypeGroup.querySelectorAll('.addr-pill'), function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-addr-type') === (state.customer.addressType || 'Home'));
+    });
+  }
+
+  function loadSampleCart() {
+    state.cart = {};
+    ['gr-atta', 'dy-milk', 'vg-tomato', 'bk-bread', 'st-notebook'].forEach(function (id) {
+      if (productMap[id] && productMap[id].status === 'live') {
+        state.cart[id] = id === 'dy-milk' ? 2 : 1;
+      }
+    });
+    if (!state.customer.name) state.customer.name = 'Rahul Verma';
+    if (!state.customer.phone) state.customer.phone = '9876543210';
+    if (!state.customer.address) state.customer.address = 'Near State Bank, Main Market Road, Campierganj';
+    populateFormFromState();
+    persistState(false);
+    renderAllInteractive();
+    openCartDrawer();
+    showToast('Loaded sample Campierganj basket!');
+  }
+
+  // Flipkart 3-Step Checkout Logic
+  function clearValidationErrors() {
+    [el.custName, el.custPhone, el.custAddress].forEach(function (input) {
+      input.closest('.form-row').classList.remove('invalid');
+    });
+    el.errName.textContent = '';
+    el.errPhone.textContent = '';
+    el.errAddress.textContent = '';
+  }
+
+  function validateStep1Address() {
+    clearValidationErrors();
+    let valid = true;
+    const name = el.custName.value.trim();
+    const phoneDigits = el.custPhone.value.replace(/\D/g, '');
+    const address = el.custAddress.value.trim();
+
+    if (name.length < 2) {
+      el.custName.closest('.form-row').classList.add('invalid');
+      el.errName.textContent = 'Please enter full name.';
+      valid = false;
+    }
+    if (phoneDigits.length < 10) {
+      el.custPhone.closest('.form-row').classList.add('invalid');
+      el.errPhone.textContent = 'Enter a valid 10-digit mobile/WhatsApp number.';
+      valid = false;
+    }
+    if (address.length < 6) {
+      el.custAddress.closest('.form-row').classList.add('invalid');
+      el.errAddress.textContent = 'Enter complete delivery location in Campierganj.';
+      valid = false;
+    }
+
+    if (valid) {
+      state.customer.name = name;
+      state.customer.phone = el.custPhone.value.trim();
+      state.customer.address = address;
+      state.customer.slot = el.custSlot.value;
+      state.selectedLandmark = el.custLandmark.value;
+      persistState(false);
+    }
+    return valid;
+  }
+
+  function renderFlipkartSummary(totals) {
+    el.fkSumName.textContent = state.customer.name || 'Customer';
+    el.fkSumType.textContent = state.customer.addressType || 'Home';
+    el.fkSumAddrText.textContent = state.customer.address + ', ' + state.selectedLandmark;
+    el.fkSumPhoneText.textContent = 'Phone: ' + state.customer.phone;
+    el.fkSumSlot.textContent = state.customer.slot;
+
+    el.fkSummaryItems.innerHTML = totals.items.map(function (entry) {
+      const p = entry.product;
+      return (
+        '<div class="fk-sum-item">' +
+          '<div class="cart-item-thumb">' + S.renderProductImgHtml(p, '') + '</div>' +
+          '<div class="cart-item-info">' +
+            '<div class="cart-item-name">' + S.escapeHtml(p.name) + '</div>' +
+            '<div class="cart-item-unit">' + S.escapeHtml(p.unit) + ' • ' + S.formatINR(p.price) + '</div>' +
+            '<div class="cart-item-price">' + S.formatINR(entry.lineTotal) + '</div>' +
+          '</div>' +
+          '<div>' + renderStepperHtml(p, entry.qty) + '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    el.fkPriceCount.textContent = totals.itemCount;
+    el.fkPriceMrp.textContent = S.formatINR(totals.mrpTotal);
+    el.fkPriceDiscount.textContent = '-' + S.formatINR(totals.savings);
+    el.fkPriceDelivery.innerHTML = totals.deliveryFee === 0
+      ? '<span style="color:#0c831f;font-weight:800">FREE</span>'
+      : S.formatINR(totals.deliveryFee);
+    el.fkPriceTotal.textContent = S.formatINR(totals.grandTotal);
+    el.fkSavingsBanner.textContent = totals.savings > 0
+      ? 'You will save ' + S.formatINR(totals.savings) + ' on this order!'
+      : 'Fast 30–60 min delivery guaranteed!';
+    el.fkStep3Total.textContent = S.formatINR(totals.grandTotal);
+  }
+
+  function goToFkStep(stepNum) {
+    const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
+    if (totals.itemCount === 0) {
+      closeAllOverlays();
+      showToast('Your cart is empty!');
+      return;
+    }
+
+    if (stepNum > 1 && !validateStep1Address()) {
+      showToast('Please complete delivery address first.');
+      stepNum = 1;
+    }
+
+    state.fkStep = stepNum;
+    el.fkStep1.hidden = stepNum !== 1;
+    el.fkStep2.hidden = stepNum !== 2;
+    el.fkStep3.hidden = stepNum !== 3;
+
+    Array.prototype.forEach.call(el.fkStepper.querySelectorAll('.fk-step'), function (btn) {
+      const n = Number(btn.getAttribute('data-fk-goto'));
+      btn.classList.toggle('active', n === stepNum);
+      btn.classList.toggle('done', n < stepNum);
+    });
+
+    if (stepNum >= 2) renderFlipkartSummary(totals);
+  }
+
+  function openFlipkartCheckout() {
+    const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
+    if (totals.itemCount === 0) {
+      showToast('Add available products to your cart first!');
+      return;
+    }
+    populateFormFromState();
+    openModal(el.flipkartCheckoutModal);
+    goToFkStep(1);
+  }
+
+  const TRACKER_MESSAGES = [
+    { title: 'Order Confirmed at NapNow Hub', sub: 'Your order is queued for packing in Campierganj (30–60 mins).' },
+    { title: 'Packing Fresh Items', sub: 'Our team is handpicking produce, dairy & staples for your basket.' },
+    { title: 'Rider Out for Delivery', sub: 'Delivery partner is on the way to ' },
+    { title: 'Delivered Successfully!', sub: 'Thank you for ordering with NapNow — Your Daily Needs, In No Time!' }
+  ];
+
+  function renderTracker() {
+    const stepNodes = el.trackerSteps.querySelectorAll('.t-step');
+    stepNodes.forEach(function (node, idx) {
+      node.classList.toggle('active', idx <= state.trackerStage);
+    });
+    const info = TRACKER_MESSAGES[state.trackerStage];
+    el.trackerStatusTitle.textContent = info.title;
+    el.trackerStatusSub.textContent = state.trackerStage === 2
+      ? info.sub + (state.activeOrder ? state.activeOrder.landmark : state.selectedLandmark) + '!'
+      : info.sub;
+    el.advanceTrackerBtn.textContent = state.trackerStage >= 3 ? 'Reset Tracker ↺' : 'Simulate Next Step →';
+  }
+
+  function showOrderSheetModal(order, clearCartAfter) {
+    state.activeOrder = order;
+    state.trackerStage = order.status === 'Packing' ? 1 : order.status === 'Out for Delivery' ? 2 : order.status === 'Delivered' ? 3 : 0;
+
+    el.orderIdPill.textContent = 'Order #' + order.orderId + ' • ' + order.status;
+    el.invOrderId.textContent = '#' + order.orderId;
+    el.invDate.textContent = order.createdAt;
+    el.invCustName.textContent = order.customerName + ' (' + (order.addressType || 'Home') + ')';
+    el.invCustPhone.textContent = 'Phone: ' + order.phone;
+    el.invCustAddr.textContent = order.address;
+    el.invArea.textContent = order.landmark;
+    el.invSlot.textContent = order.slot;
+    el.invPayment.textContent = order.payment;
+
+    el.invTableBody.innerHTML = order.items.map(function (it, idx) {
+      return (
+        '<tr>' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td><strong>' + S.escapeHtml(it.name) + '</strong><br><small style="color:#6b7280">' + S.escapeHtml(it.unit) + '</small></td>' +
+          '<td>' + it.qty + '</td>' +
+          '<td>' + S.formatINR(it.price) + '</td>' +
+          '<td>' + S.formatINR(it.price * it.qty) + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    el.invSubtotal.textContent = S.formatINR(order.subtotal);
+    el.invSavings.textContent = '-' + S.formatINR(order.savings);
+    el.invTierNote.textContent = order.tierLabel;
+    el.invDelivery.textContent = order.deliveryFee === 0 ? 'FREE' : S.formatINR(order.deliveryFee);
+    el.invGrandTotal.textContent = S.formatINR(order.grandTotal);
+
+    const waText = S.buildWhatsAppMessage(order);
+    state.lastWaMessage = waText;
+    el.waTargetDisplay.textContent = '+' + state.settings.whatsappNumber;
+    el.waMessagePreview.textContent = waText;
+    el.openWaLink.href = 'https://wa.me/' + state.settings.whatsappNumber + '?text=' + encodeURIComponent(waText);
+
+    renderTracker();
+
+    if (clearCartAfter) {
+      state.cart = {};
+      persistState(false);
+      renderAllInteractive();
+    }
+
+    openModal(el.orderModal);
+  }
+
+  function handleConfirmPlaceOrder() {
+    const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
+    if (totals.itemCount === 0) {
+      showToast('Your cart is empty!');
+      return;
+    }
+
+    const selectedRadio = el.fkPaymentGroup.querySelector('input[type="radio"]:checked');
+    const paymentMethod = selectedRadio ? selectedRadio.value : 'UPI on Delivery';
+    state.customer.payment = paymentMethod;
+
+    const newOrder = S.buildOrderObject({
+      customerName: state.customer.name,
+      phone: state.customer.phone,
+      landmark: state.selectedLandmark,
+      address: state.customer.address,
+      addressType: state.customer.addressType || 'Home',
+      slot: state.customer.slot || 'Express (30–60 Mins)',
+      payment: paymentMethod,
+      totals: totals,
+      status: 'Confirmed',
+      source: 'Storefront'
+    });
+
+    state.orders.unshift(newOrder);
+    persistState(false);
+    showOrderSheetModal(newOrder, true);
+    showToast('Order #' + newOrder.orderId + ' placed!');
+  }
+
+  function copyWhatsAppText() {
+    const text = state.lastWaMessage;
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast('WhatsApp order message copied!');
+      }).catch(function () {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('WhatsApp order message copied!');
+    } catch (_) {
+      showToast('Select and copy the message box above.');
+    }
+    ta.remove();
+  }
+
+  // Hidden Admin Access & Studio Logic
+  function openAdminGate() {
+    if (state.adminUnlocked) {
+      openAdminStudio();
+      return;
+    }
+    el.adminPassInput.value = '';
+    el.adminLoginErr.textContent = '';
+    openModal(el.adminLoginModal);
+    setTimeout(function () { el.adminPassInput.focus(); }, 60);
+  }
+
+  function openAdminStudio() {
+    renderAdminInventory();
+    renderAdminOrdersSheet();
+    populateAdminSettings();
+    switchAdminTab(state.adminTab);
+    openModal(el.adminPanelModal);
+  }
+
+  function switchAdminTab(tab) {
+    state.adminTab = tab;
+    Array.prototype.forEach.call(el.adminTabs.querySelectorAll('.admin-tab'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-admin-tab') === tab);
+    });
+    el.adminTabProducts.hidden = tab !== 'products';
+    el.adminTabOrders.hidden = tab !== 'orders';
+    el.adminTabSettings.hidden = tab !== 'settings';
+  }
+
+  function updateAdminPhotoPreview(src) {
+    state.adminDraftImage = src || '';
+    if (src) {
+      el.adminPhotoPreview.innerHTML = '<img src="' + S.escapeHtml(src) + '" alt="Preview" />';
+    } else {
+      el.adminPhotoPreview.innerHTML = '<span>No photo selected</span>';
+    }
+  }
+
+  function resetAdminProductForm() {
+    state.editingProductId = null;
+    el.adminFormTitle.textContent = '➕ Add / Upload New Product';
+    el.cancelEditProductBtn.hidden = true;
+    el.adminProductForm.reset();
+    updateAdminPhotoPreview('');
+  }
+
+  function renderAdminInventory() {
+    const q = (el.adminInvSearch.value || '').trim().toLowerCase();
+    const list = state.products.filter(function (p) {
+      return !q || (p.name + ' ' + p.category + ' ' + p.unit).toLowerCase().indexOf(q) !== -1;
+    });
+    el.adminInvCount.textContent = state.products.length;
+    el.adminInvList.innerHTML = list.map(function (p) {
+      return (
+        '<div class="admin-inv-card">' +
+          S.renderProductImgHtml(p, '') +
+          '<div class="admin-inv-info">' +
+            '<div class="admin-inv-name">' + S.escapeHtml(p.name) + '</div>' +
+            '<div class="admin-inv-meta">' + S.escapeHtml(p.category) + ' • <strong>' + S.formatINR(p.price) + '</strong></div>' +
+            '<div class="admin-inline-toggles">' +
+              '<button type="button" class="' + (p.status === 'live' ? 'active-live' : '') + '" data-inline-status="' + S.escapeHtml(p.id) + '" data-val="live">Live</button>' +
+              '<button type="button" class="' + (p.status === 'sold_out' ? 'active-sold_out' : '') + '" data-inline-status="' + S.escapeHtml(p.id) + '" data-val="sold_out">Sold Out</button>' +
+              '<button type="button" class="' + (p.status === 'hidden' ? 'active-hidden' : '') + '" data-inline-status="' + S.escapeHtml(p.id) + '" data-val="hidden">Hide</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="admin-inv-actions">' +
+            '<button type="button" class="mini-btn" data-admin-edit="' + S.escapeHtml(p.id) + '">Edit</button>' +
+            '<button type="button" class="mini-btn danger" data-admin-del="' + S.escapeHtml(p.id) + '">Delete</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderAdminOrdersSheet() {
+    el.adminOrderCount.textContent = state.orders.length;
+    if (state.orders.length === 0) {
+      el.adminOrdersBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#6b7280;padding:20px">No orders placed yet.</td></tr>';
+      return;
+    }
+    const statuses = ['Confirmed', 'Packing', 'Out for Delivery', 'Delivered', 'Cancelled'];
+    el.adminOrdersBody.innerHTML = state.orders.map(function (o) {
+      const itemsSummary = o.items.map(function (it) { return it.name + ' ×' + it.qty; }).join(', ');
+      const optionsHtml = statuses.map(function (st) {
+        return '<option value="' + st + '"' + (o.status === st ? ' selected' : '') + '>' + st + '</option>';
+      }).join('');
+      return (
+        '<tr>' +
+          '<td><strong>#' + S.escapeHtml(o.orderId) + '</strong><br><small style="color:#6b7280">' + S.escapeHtml(o.createdAt) + '</small></td>' +
+          '<td><strong>' + S.escapeHtml(o.customerName) + '</strong><br><small>' + S.escapeHtml(o.phone) + '</small></td>' +
+          '<td>' + S.escapeHtml(o.landmark) + '<br><small style="color:#6b7280">' + S.escapeHtml(o.address) + '</small></td>' +
+          '<td style="max-width:190px">' + S.escapeHtml(itemsSummary) + '</td>' +
+          '<td><strong>' + S.formatINR(o.grandTotal) + '</strong><br><small style="color:#6b7280">' + S.escapeHtml(o.payment) + '</small></td>' +
+          '<td><select class="order-status-select" data-order-status="' + S.escapeHtml(o.orderId) + '">' + optionsHtml + '</select></td>' +
+          '<td><button type="button" class="mini-btn" data-view-sheet="' + S.escapeHtml(o.orderId) + '">📄 Sheet</button></td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function populateAdminSettings() {
+    el.setWaNumber.value = state.settings.whatsappNumber;
+    el.setFreeMin.value = state.settings.freeDeliveryThreshold;
+    el.setFee24.value = state.settings.fee24;
+    el.setFee46.value = state.settings.fee46;
+    el.setNewPassword.value = '';
+  }
+
+  function resetAllFilters() {
+    state.category = 'all';
+    state.filterTag = 'all';
+    state.sortBy = 'featured';
+    state.search = '';
+    el.searchInput.value = '';
+    el.searchClear.hidden = true;
+    el.sortSelect.value = 'featured';
+    Array.prototype.forEach.call(el.filterChips.querySelectorAll('.chip'), function (chip) {
+      chip.classList.toggle('active', chip.getAttribute('data-filter') === 'all');
+    });
+    renderAllInteractive();
+  }
+
+  let secretDotTaps = 0;
+  let secretDotTimer = null;
+  let footerLogoTaps = 0;
+  let footerLogoTimer = null;
+
+  function bindEvents() {
+    document.addEventListener('click', function (e) {
+      const actionBtn = e.target.closest('[data-action]');
+      if (actionBtn) {
+        const action = actionBtn.getAttribute('data-action');
+        const id = actionBtn.getAttribute('data-id');
+        if (action === 'add' || action === 'inc') {
+          updateCartQty(id, 1);
+        } else if (action === 'dec') {
+          updateCartQty(id, -1);
+        } else if (action === 'inspect') {
+          state.activeProductId = id;
+          renderProductModal();
+          openModal(el.productModal);
+        }
+        return;
+      }
+
+      const closeModalBtn = e.target.closest('[data-close-modal]');
+      if (closeModalBtn) {
+        closeAllOverlays();
+        return;
+      }
+
+      const fkGotoBtn = e.target.closest('[data-fk-goto]');
+      if (fkGotoBtn) {
+        goToFkStep(Number(fkGotoBtn.getAttribute('data-fk-goto')));
+        return;
+      }
+
+      const addrTypeBtn = e.target.closest('[data-addr-type]');
+      if (addrTypeBtn) {
+        state.customer.addressType = addrTypeBtn.getAttribute('data-addr-type');
+        Array.prototype.forEach.call(el.addrTypeGroup.querySelectorAll('.addr-pill'), function (b) {
+          b.classList.toggle('active', b === addrTypeBtn);
+        });
+        persistState(false);
+        return;
+      }
+
+      const catBtn = e.target.closest('[data-cat]');
+      if (catBtn) {
+        state.category = catBtn.getAttribute('data-cat');
+        renderAllInteractive();
+        return;
+      }
+
+      const chipBtn = e.target.closest('[data-filter]');
+      if (chipBtn) {
+        state.filterTag = chipBtn.getAttribute('data-filter');
+        Array.prototype.forEach.call(el.filterChips.querySelectorAll('.chip'), function (c) {
+          c.classList.toggle('active', c === chipBtn);
+        });
+        renderAllInteractive();
+        return;
+      }
+
+      const lmBtn = e.target.closest('[data-landmark]');
+      if (lmBtn) {
+        state.selectedLandmark = lmBtn.getAttribute('data-landmark');
+        const defTier = lmBtn.getAttribute('data-default-tier');
+        if (state.selectedTier !== 'launch' && defTier) {
+          state.selectedTier = defTier;
+        }
+        persistState(false);
+        renderAllInteractive();
+        showToast('Area set to ' + state.selectedLandmark);
+        return;
+      }
+
+      const reorderBtn = e.target.closest('[data-reorder]');
+      if (reorderBtn) {
+        const oid = reorderBtn.getAttribute('data-reorder');
+        const found = state.orders.find(function (o) { return o.orderId === oid; });
+        if (found) {
+          found.items.forEach(function (it) {
+            if (productMap[it.id] && productMap[it.id].status === 'live') {
+              state.cart[it.id] = (state.cart[it.id] || 0) + it.qty;
+            }
+          });
+          persistState(false);
+          renderAllInteractive();
+          openCartDrawer();
+          showToast('Items added back to cart!');
+        }
+        return;
+      }
+
+      const adminTabBtn = e.target.closest('[data-admin-tab]');
+      if (adminTabBtn) {
+        switchAdminTab(adminTabBtn.getAttribute('data-admin-tab'));
+        return;
+      }
+
+      const inlineStatusBtn = e.target.closest('[data-inline-status]');
+      if (inlineStatusBtn) {
+        const pid = inlineStatusBtn.getAttribute('data-inline-status');
+        const val = inlineStatusBtn.getAttribute('data-val');
+        const p = productMap[pid];
+        if (p) {
+          p.status = val;
+          persistState(false);
+          renderAllInteractive();
+          showToast(p.name + ' marked ' + (val === 'live' ? 'Live' : val === 'sold_out' ? 'Sold Out' : 'Hidden'));
+        }
+        return;
+      }
+
+      const adminEditBtn = e.target.closest('[data-admin-edit]');
+      if (adminEditBtn) {
+        const p = productMap[adminEditBtn.getAttribute('data-admin-edit')];
+        if (!p) return;
+        state.editingProductId = p.id;
+        el.adminFormTitle.textContent = '✏️ Editing: ' + p.name;
+        el.cancelEditProductBtn.hidden = false;
+        el.adminProdName.value = p.name;
+        el.adminProdCat.value = p.category;
+        el.adminProdUnit.value = p.unit;
+        el.adminProdStatus.value = p.status || 'live';
+        el.adminProdPrice.value = p.price;
+        el.adminProdMrp.value = p.mrp || p.price;
+        el.adminProdFit.value = p.fit || 'contain';
+        el.adminProdBadge.value = p.badge || '';
+        el.adminProdDesc.value = p.desc || '';
+        el.adminImageUrl.value = (p.image && p.image.indexOf('data:') !== 0) ? p.image : '';
+        updateAdminPhotoPreview(p.image || '');
+        el.adminProductForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      const adminDelBtn = e.target.closest('[data-admin-del]');
+      if (adminDelBtn) {
+        const id = adminDelBtn.getAttribute('data-admin-del');
+        state.products = state.products.filter(function (p) { return p.id !== id; });
+        delete state.cart[id];
+        rebuildProductMap();
+        persistState(false);
+        renderAllInteractive();
+        showToast('Product removed from catalogue.');
+        return;
+      }
+
+      const viewSheetBtn = e.target.closest('[data-view-sheet]');
+      if (viewSheetBtn) {
+        const oid = viewSheetBtn.getAttribute('data-view-sheet');
+        const found = state.orders.find(function (o) { return o.orderId === oid; });
+        if (found) showOrderSheetModal(found, false);
+      }
+    });
+
+    [el.cartTierGroup, el.modalTierGroup].forEach(function (group) {
+      group.addEventListener('change', function (e) {
+        if (e.target && e.target.type === 'radio') {
+          state.selectedTier = e.target.value;
+          persistState(false);
+          renderAllInteractive();
+        }
+      });
+    });
+
+    el.fkPaymentGroup.addEventListener('change', function (e) {
+      if (e.target && e.target.type === 'radio') {
+        Array.prototype.forEach.call(el.fkPaymentGroup.querySelectorAll('.tier-option'), function (lbl) {
+          lbl.classList.toggle('selected', lbl.contains(e.target));
+        });
+      }
+    });
+
+    el.adminOrdersBody.addEventListener('change', function (e) {
+      if (e.target && e.target.hasAttribute('data-order-status')) {
+        const oid = e.target.getAttribute('data-order-status');
+        const order = state.orders.find(function (o) { return o.orderId === oid; });
+        if (order) {
+          order.status = e.target.value;
+          persistState(false);
+          renderAllInteractive();
+          showToast('Order #' + oid + ' marked as ' + order.status);
+        }
+      }
+    });
+
+    el.searchInput.addEventListener('input', function () {
+      state.search = el.searchInput.value;
+      el.searchClear.hidden = state.search.length === 0;
+      renderCatalog();
+    });
+
+    el.searchClear.addEventListener('click', function () {
+      state.search = '';
+      el.searchInput.value = '';
+      el.searchClear.hidden = true;
+      renderCatalog();
+      el.searchInput.focus();
+    });
+
+    el.sortSelect.addEventListener('change', function () {
+      state.sortBy = el.sortSelect.value;
+      renderCatalog();
+    });
+
+    el.resetFiltersBtn.addEventListener('click', resetAllFilters);
+    el.emptyResetBtn.addEventListener('click', resetAllFilters);
+
+    el.toggleOfferModeBtn.addEventListener('click', function () {
+      state.selectedTier = state.selectedTier === 'launch' ? 'zone_2_4' : 'launch';
+      persistState(false);
+      renderAllInteractive();
+      showToast(state.selectedTier === 'launch'
+        ? 'Applied First 5 Orders FREE Delivery Offer!'
+        : 'Switched to standard distance pricing');
+    });
+
+    el.locationTrigger.addEventListener('click', function () { openModal(el.locationModal); });
+    el.openZoneModalHero.addEventListener('click', function () { openModal(el.locationModal); });
+
+    el.jumpDairyBtn.addEventListener('click', function () {
+      state.category = 'dairy';
+      renderAllInteractive();
+      document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    el.myOrdersTrigger.addEventListener('click', function () {
+      renderMyOrdersModal();
+      openModal(el.myOrdersModal);
+    });
+
+    el.cartTrigger.addEventListener('click', openCartDrawer);
+    el.mobileCartBtn.addEventListener('click', openCartDrawer);
+    el.closeCartBtn.addEventListener('click', closeAllOverlays);
+    el.emptyShopBtn.addEventListener('click', closeAllOverlays);
+    el.backdrop.addEventListener('click', closeAllOverlays);
+
+    el.loadSampleCartBtn.addEventListener('click', loadSampleCart);
+    el.emptySampleBtn.addEventListener('click', loadSampleCart);
+
+    el.pmBuyNowBtn.addEventListener('click', function () {
+      const p = productMap[state.activeProductId];
+      if (!p || p.status !== 'live') return;
+      if (!state.cart[p.id]) {
+        state.cart[p.id] = 1;
+        persistState(false);
+        renderAllInteractive();
+      }
+      openFlipkartCheckout();
+    });
+
+    el.proceedCheckoutBtn.addEventListener('click', openFlipkartCheckout);
+    el.fkNextToSummaryBtn.addEventListener('click', function () { goToFkStep(2); });
+    el.fkNextToPaymentBtn.addEventListener('click', function () { goToFkStep(3); });
+    el.confirmPlaceOrderBtn.addEventListener('click', handleConfirmPlaceOrder);
+
+    el.custLandmark.addEventListener('change', function () {
+      state.selectedLandmark = el.custLandmark.value;
+      persistState(false);
+      renderAllInteractive();
+    });
+
+    el.printSheetBtn.addEventListener('click', function () {
+      try { window.print(); } catch (_) { showToast('Use Download Order Slip below to save this receipt.'); }
+    });
+    el.downloadSheetBtn.addEventListener('click', function () {
+      if (!state.activeOrder) return;
+      S.downloadFile('NapNow-Order-' + state.activeOrder.orderId + '.html', S.buildOrderSlipHtml(state.activeOrder), 'text/html;charset=utf-8');
+      showToast('Downloaded Order Slip #' + state.activeOrder.orderId);
+    });
+    el.copyWaBtn.addEventListener('click', copyWhatsAppText);
+
+    el.advanceTrackerBtn.addEventListener('click', function () {
+      state.trackerStage = state.trackerStage >= 3 ? 0 : state.trackerStage + 1;
+      renderTracker();
+    });
+
+    el.startNewOrderBtn.addEventListener('click', function () {
+      closeAllOverlays();
+      showToast('Ready for your next NapNow order!');
+    });
+
+    // Hidden Admin Triggers
+    el.secretAdminTrigger.addEventListener('click', function () {
+      secretDotTaps += 1;
+      clearTimeout(secretDotTimer);
+      secretDotTimer = setTimeout(function () { secretDotTaps = 0; }, 2200);
+      if (secretDotTaps >= 3) {
+        secretDotTaps = 0;
+        openAdminGate();
+      }
+    });
+
+    el.footerLogo.addEventListener('click', function () {
+      footerLogoTaps += 1;
+      clearTimeout(footerLogoTimer);
+      footerLogoTimer = setTimeout(function () { footerLogoTaps = 0; }, 2500);
+      if (footerLogoTaps >= 5) {
+        footerLogoTaps = 0;
+        openAdminGate();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAllOverlays();
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openAdminGate();
+      }
+    });
+
+    el.togglePassVisBtn.addEventListener('click', function () {
+      el.adminPassInput.type = el.adminPassInput.type === 'password' ? 'text' : 'password';
+    });
+
+    el.adminLoginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (el.adminPassInput.value === state.adminPassword) {
+        state.adminUnlocked = true;
+        S.safeWriteSession(S.ADMIN_SESSION_KEY, true);
+        el.adminLoginErr.textContent = '';
+        openAdminStudio();
+        showToast('Admin Studio unlocked!');
+      } else {
+        el.adminLoginErr.textContent = 'Incorrect password. Please try again.';
+      }
+    });
+
+    el.adminImageFile.addEventListener('change', function () {
+      const file = el.adminImageFile.files && el.adminImageFile.files[0];
+      if (!file) return;
+      S.compressImageFile(file, function (dataUrl) {
+        el.adminImageUrl.value = '';
+        updateAdminPhotoPreview(dataUrl);
+        showToast('Photo compressed & ready!');
+      });
+    });
+
+    el.adminImageUrl.addEventListener('input', function () {
+      updateAdminPhotoPreview(el.adminImageUrl.value.trim());
+    });
+
+    el.cancelEditProductBtn.addEventListener('click', resetAdminProductForm);
+
+    el.adminProductForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = el.adminProdName.value.trim();
+      const unit = el.adminProdUnit.value.trim();
+      const price = Number(el.adminProdPrice.value);
+      const mrp = Number(el.adminProdMrp.value) || price;
+      if (!name || !unit || !price || price <= 0) {
+        showToast('Please enter product name, unit, and valid price.');
+        return;
+      }
+
+      const imageSrc = state.adminDraftImage || el.adminImageUrl.value.trim() || ICONS.FALLBACK_PLACEHOLDER;
+      if (state.editingProductId && productMap[state.editingProductId]) {
+        const existing = productMap[state.editingProductId];
+        existing.name = name;
+        existing.category = el.adminProdCat.value;
+        existing.unit = unit;
+        existing.status = el.adminProdStatus.value;
+        existing.price = price;
+        existing.mrp = Math.max(price, mrp);
+        existing.fit = el.adminProdFit.value;
+        existing.badge = el.adminProdBadge.value.trim() || 'Fresh';
+        existing.desc = el.adminProdDesc.value.trim() || existing.desc;
+        existing.image = imageSrc;
+        showToast('Updated "' + name + '"!');
+      } else {
+        const newProd = S.normalizeProduct({
+          id: 'custom-' + Date.now(),
+          category: el.adminProdCat.value,
+          name: name,
+          unit: unit,
+          status: el.adminProdStatus.value,
+          price: price,
+          mrp: Math.max(price, mrp),
+          image: imageSrc,
+          fit: el.adminProdFit.value,
+          badge: el.adminProdBadge.value.trim() || 'New Arrival',
+          tags: price <= 50 ? ['under50', 'fresh'] : ['fresh'],
+          desc: el.adminProdDesc.value.trim() || 'Freshly added item on NapNow Campierganj.'
+        }, state.products.length);
+        state.products.unshift(newProd);
+        showToast('Added "' + name + '" to live storefront!');
+      }
+
+      rebuildProductMap();
+      persistState(true);
+      resetAdminProductForm();
+      renderAllInteractive();
+    });
+
+    el.adminInvSearch.addEventListener('input', renderAdminInventory);
+
+    el.resetDefaultCatalogBtn.addEventListener('click', function () {
+      state.products = S.cloneDefaults(DATA.PRODUCTS).map(S.normalizeProduct);
+      rebuildProductMap();
+      persistState(false);
+      renderAllInteractive();
+      showToast('Restored default 28 real-photo products!');
+    });
+
+    el.exportOrdersCsvBtn.addEventListener('click', function () {
+      S.exportOrdersCsv(state.orders);
+      showToast('Exported Orders Sheet CSV!');
+    });
+
+    el.adminSettingsForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.settings.whatsappNumber = el.setWaNumber.value.replace(/\D/g, '') || DATA.STORE_CONFIG.whatsappNumber;
+      state.settings.freeDeliveryThreshold = Math.max(0, Number(el.setFreeMin.value) || 0);
+      state.settings.fee24 = Math.max(0, Number(el.setFee24.value) || 0);
+      state.settings.fee46 = Math.max(0, Number(el.setFee46.value) || 0);
+
+      const newPass = el.setNewPassword.value.trim();
+      if (newPass.length >= 4) {
+        state.adminPassword = newPass;
+        el.setNewPassword.value = '';
+        showToast('Settings & new admin password saved!');
+      } else {
+        showToast('Store settings saved!');
+      }
+
+      S.syncTierFees(state.settings);
+      persistState(false);
+      renderAllInteractive();
+    });
+
+    // Live cross-tab sync with admin.html
+    S.subscribeToSync(function (fresh) {
+      state.products = fresh.products;
+      state.orders = fresh.orders;
+      state.settings = fresh.settings;
+      state.adminPassword = fresh.adminPassword;
+      S.syncTierFees(state.settings);
+      rebuildProductMap();
+      renderAllInteractive();
+    });
+  }
+
+  function init() {
+    el.headerLogo.innerHTML = ICONS.NAPNOW_LOGO_SVG;
+    el.footerLogo.innerHTML = ICONS.NAPNOW_LOGO_SVG;
+    updateStoreStatus();
+    populateFormFromState();
+    renderAllInteractive();
+    bindEvents();
+  }
+
+  init();
+})();
