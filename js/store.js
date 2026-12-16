@@ -215,8 +215,10 @@
     const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
       ', ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
+    const uniqueSuffix = Date.now().toString().slice(-4) + (10 + Math.floor(Math.random() * 89));
+
     return {
-      orderId: 'NN-' + (1000 + Math.floor(Math.random() * 9000)),
+      orderId: 'NN-' + uniqueSuffix,
       createdAt: dateStr,
       customerName: params.customerName,
       phone: params.phone,

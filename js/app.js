@@ -2239,6 +2239,10 @@
         el.loginGoogleBtn.disabled = true;
         FB.signInWithGoogle()
           .then(function (fbUser) {
+            if (!fbUser) {
+              el.loginGoogleBtn.disabled = false;
+              return;
+            }
             return FB.loadUserProfile(fbUser.uid).then(function (profile) {
               el.loginGoogleBtn.disabled = false;
               const existingPhone = (profile && profile.phone) || fbUser.phoneNumber || '';
@@ -2475,11 +2479,28 @@
     });
   }
 
+  function mergeCloudOrders(cloudOrders) {
+    if (!Array.isArray(cloudOrders) || cloudOrders.length === 0) return;
+    const seen = Object.create(null);
+    state.orders.forEach(function (o) { seen[o.orderId] = true; });
+    cloudOrders.forEach(function (o) {
+      if (o && o.orderId && !seen[o.orderId]) {
+        state.orders.unshift(o);
+        seen[o.orderId] = true;
+      }
+    });
+  }
+
   function syncFromFirebaseAuth() {
     if (!FB.isConfigured()) return;
     FB.onAuthChange(function (fbUser) {
       if (!fbUser) return;
-      FB.loadUserProfile(fbUser.uid).then(function (profile) {
+      Promise.all([
+        FB.loadUserProfile(fbUser.uid),
+        FB.fetchOrdersForUser(fbUser.uid)
+      ]).then(function (results) {
+        const profile = results[0];
+        const cloudOrders = results[1];
         const cleanPhone = (profile && S.isValidIndianMobile(profile.phone))
           ? S.normalizeIndianPhone(profile.phone)
           : (S.isValidIndianMobile(fbUser.phoneNumber) ? S.normalizeIndianPhone(fbUser.phoneNumber) : (state.authUser && state.authUser.phone) || '');
@@ -2497,6 +2518,7 @@
           state.customer.address = profile.savedLocation.fullAddress || state.customer.address;
           if (profile.savedLocation.landmark) state.selectedLandmark = profile.savedLocation.landmark;
         }
+        mergeCloudOrders(cloudOrders);
         state.customer.name = state.authUser.name;
         if (cleanPhone) state.customer.phone = cleanPhone;
         persistState(false);
