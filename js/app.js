@@ -1,7 +1,8 @@
 /**
- * NapNow Flipkart-Style Storefront Controller (index.html)
- * Features: Flipkart Home Layout, Live GPS Location & Distance Tiers, 3-Step Checkout,
- * Printable Order Sheet, My Orders, and Hidden Admin Access (#admin / 3-tap / Ctrl+Shift+A)
+ * NapNow Full Flipkart-Style Storefront Controller (index.html)
+ * Features: Flipkart Navbar, Banner Carousel, 2-Column Filters + Sort Tabs,
+ * Wishlist, Fresh & Deal Shelves, Live GPS Distance Detection, 3-Step Checkout,
+ * Printable Order Sheet, My Orders, and Hidden Admin Access.
  */
 (function () {
   'use strict';
@@ -23,8 +24,10 @@
     editingProductId: null,
     adminDraftImage: '',
     cart: persisted.cart,
+    wishlist: [],
     category: 'all',
     filterTag: 'all',
+    priceMax: 'all',
     sortBy: 'featured',
     search: '',
     selectedTier: persisted.selectedTier,
@@ -32,6 +35,7 @@
     liveGpsInfo: null,
     customer: persisted.customer,
     fkStep: 1,
+    carouselIdx: 0,
     activeProductId: null,
     activeOrder: null,
     trackerStage: 0,
@@ -68,10 +72,11 @@
     checkoutGpsStatus: document.getElementById('checkoutGpsStatus'),
     searchInput: document.getElementById('searchInput'),
     searchClear: document.getElementById('searchClear'),
-    storeStatusPill: document.getElementById('storeStatusPill'),
     storeStatusText: document.getElementById('storeStatusText'),
     myOrdersTrigger: document.getElementById('myOrdersTrigger'),
     myOrdersCount: document.getElementById('myOrdersCount'),
+    wishlistTrigger: document.getElementById('wishlistTrigger'),
+    wishlistCountBadge: document.getElementById('wishlistCountBadge'),
     cartTrigger: document.getElementById('cartTrigger'),
     headerCartSummary: document.getElementById('headerCartSummary'),
     deliveryProgressStrip: document.getElementById('deliveryProgressStrip'),
@@ -82,10 +87,17 @@
     openZoneModalHero: document.getElementById('openZoneModalHero'),
     jumpDairyBtn: document.getElementById('jumpDairyBtn'),
     fkTopCategories: document.getElementById('fkTopCategories'),
+    fkSlides: document.getElementById('fkSlides'),
+    fkPrevSlide: document.getElementById('fkPrevSlide'),
+    fkNextSlide: document.getElementById('fkNextSlide'),
+    fkCarouselDots: document.getElementById('fkCarouselDots'),
     dealsShelfRow: document.getElementById('dealsShelfRow'),
+    freshShelfRow: document.getElementById('freshShelfRow'),
     viewAllDealsBtn: document.getElementById('viewAllDealsBtn'),
     categoryPills: document.getElementById('categoryPills'),
     filterChips: document.getElementById('filterChips'),
+    priceRangeGroup: document.getElementById('priceRangeGroup'),
+    fkSortTabs: document.getElementById('fkSortTabs'),
     sortSelect: document.getElementById('sortSelect'),
     catalogTitle: document.getElementById('catalogTitle'),
     catalogCount: document.getElementById('catalogCount'),
@@ -156,20 +168,26 @@
     fkStep3Total: document.getElementById('fkStep3Total'),
     confirmPlaceOrderBtn: document.getElementById('confirmPlaceOrderBtn'),
 
-    // Location, Product & My Orders Modals
+    // Location, Product, Wishlist & My Orders Modals
     locationModal: document.getElementById('locationModal'),
     landmarkGrid: document.getElementById('landmarkGrid'),
     modalTierGroup: document.getElementById('modalTierGroup'),
     productModal: document.getElementById('productModal'),
     pmArt: document.getElementById('pmArt'),
+    pmBreadcrumb: document.getElementById('pmBreadcrumb'),
     pmBadges: document.getElementById('pmBadges'),
     pmTitle: document.getElementById('pmTitle'),
     pmUnit: document.getElementById('pmUnit'),
     pmDesc: document.getElementById('pmDesc'),
     pmPrice: document.getElementById('pmPrice'),
     pmMrp: document.getElementById('pmMrp'),
+    pmDiscountText: document.getElementById('pmDiscountText'),
+    pmLocationLabel: document.getElementById('pmLocationLabel'),
+    pmChangeLocBtn: document.getElementById('pmChangeLocBtn'),
     pmActionWrap: document.getElementById('pmActionWrap'),
     pmBuyNowBtn: document.getElementById('pmBuyNowBtn'),
+    wishlistModal: document.getElementById('wishlistModal'),
+    wishlistBody: document.getElementById('wishlistBody'),
     myOrdersModal: document.getElementById('myOrdersModal'),
     myOrdersList: document.getElementById('myOrdersList'),
 
@@ -255,13 +273,17 @@
   function updateStoreStatus() {
     const hour = new Date().getHours();
     const isOpen = hour >= 8 && hour < 21;
-    if (isOpen) {
-      el.storeStatusPill.classList.remove('after-hours');
-      el.storeStatusText.textContent = 'Open Now • 8 AM–9 PM';
-    } else {
-      el.storeStatusPill.classList.add('after-hours');
-      el.storeStatusText.textContent = 'Pre-Order • Opens 8 AM';
-    }
+    el.storeStatusText.textContent = isOpen ? '30–60 Mins • Open' : 'Pre-Order • 8 AM';
+  }
+
+  // Banner Carousel
+  function setCarouselSlide(idx) {
+    const total = 3;
+    state.carouselIdx = (idx + total) % total;
+    el.fkSlides.style.transform = 'translateX(-' + (state.carouselIdx * 100) + '%)';
+    Array.prototype.forEach.call(el.fkCarouselDots.querySelectorAll('button'), function (dot, i) {
+      dot.classList.toggle('active', i === state.carouselIdx);
+    });
   }
 
   // Live GPS Detection
@@ -327,6 +349,20 @@
     );
   }
 
+  function toggleWishlist(productId) {
+    const idx = state.wishlist.indexOf(productId);
+    const p = productMap[productId];
+    if (!p) return;
+    if (idx === -1) {
+      state.wishlist.push(productId);
+      showToast('Saved "' + p.name + '" to Wishlist ❤️');
+    } else {
+      state.wishlist.splice(idx, 1);
+      showToast('Removed from Wishlist');
+    }
+    renderAllInteractive();
+  }
+
   function updateCartQty(productId, delta) {
     const product = productMap[productId];
     if (!product) return;
@@ -372,16 +408,20 @@
     const mrp = p.mrp || p.price;
     const discountPct = mrp > p.price ? Math.round(((mrp - p.price) / mrp) * 100) : 0;
     const soldOut = p.status === 'sold_out';
+    const wished = state.wishlist.indexOf(p.id) !== -1;
+
     return (
-      '<article class="product-card' + (soldOut ? ' is-sold-out' : '') + '" data-product-card="' + S.escapeHtml(p.id) + '">' +
+      '<article class="product-card fk-card-wrap' + (soldOut ? ' is-sold-out' : '') + '" data-product-card="' + S.escapeHtml(p.id) + '">' +
+        '<button type="button" class="wish-heart-btn' + (wished ? ' active' : '') + '" data-wish="' + S.escapeHtml(p.id) + '" aria-label="Save to wishlist">' +
+          (wished ? '♥' : '♡') +
+        '</button>' +
         '<button type="button" class="product-art-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '" aria-label="View ' + S.escapeHtml(p.name) + '">' +
           S.renderProductImgHtml(p, 'product-photo') +
-          (discountPct > 0 && !soldOut ? '<span class="discount-tag">' + discountPct + '% OFF</span>' : '') +
           (!soldOut ? '<span class="eta-tag">⚡ 30–60m</span>' : '') +
           (soldOut ? '<div class="sold-out-overlay"><span class="sold-out-stamp">SOLD OUT</span></div>' : '') +
         '</button>' +
         '<div class="product-meta">' +
-          '<span class="product-badge">' + S.escapeHtml(p.badge || 'Fresh') + '</span>' +
+          '<span class="fk-assured-chip">✓ Assured</span>' +
           '<span class="rating-pill">' + S.escapeHtml(p.rating || '4.5') + ' ★</span>' +
         '</div>' +
         '<button type="button" class="product-title-btn" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '">' +
@@ -410,9 +450,12 @@
 
   function getFilteredProducts() {
     const q = state.search.trim().toLowerCase();
+    const maxP = state.priceMax === 'all' ? Infinity : Number(state.priceMax);
+
     let list = getVisibleProducts().filter(function (p) {
       if (state.category !== 'all' && p.category !== state.category) return false;
       if (state.filterTag !== 'all' && (!Array.isArray(p.tags) || p.tags.indexOf(state.filterTag) === -1)) return false;
+      if (p.price > maxP) return false;
       if (q) {
         const hay = (p.name + ' ' + p.category + ' ' + p.unit + ' ' + (p.desc || '')).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
@@ -458,11 +501,17 @@
     }).join('');
   }
 
-  function renderDealsShelf() {
-    const deals = getVisibleProducts().filter(function (p) {
+  function renderShelves() {
+    const visible = getVisibleProducts();
+    const deals = visible.filter(function (p) {
       return p.status === 'live' && Array.isArray(p.tags) && p.tags.indexOf('bestseller') !== -1;
     }).slice(0, 8);
     el.dealsShelfRow.innerHTML = deals.map(renderProductCardHtml).join('');
+
+    const fresh = visible.filter(function (p) {
+      return p.status === 'live' && (p.category === 'vegetables' || p.category === 'fruits' || p.category === 'dairy' || p.category === 'bakery');
+    }).slice(0, 8);
+    el.freshShelfRow.innerHTML = fresh.map(renderProductCardHtml).join('');
   }
 
   function renderCategories() {
@@ -475,8 +524,7 @@
       return (
         '<button type="button" role="tab" aria-selected="' + (state.category === cat.id ? 'true' : 'false') +
         '" class="cat-pill' + activeClass + '" data-cat="' + cat.id + '">' +
-          '<span>' + cat.icon + '</span>' +
-          '<span>' + S.escapeHtml(cat.name) + '</span>' +
+          '<span>' + cat.icon + ' ' + S.escapeHtml(cat.name) + '</span>' +
           '<span class="cat-pill-count">' + count + '</span>' +
         '</button>'
       );
@@ -486,7 +534,7 @@
   function renderCatalog() {
     const list = getFilteredProducts();
     const activeCat = DATA.CATEGORIES.find(function (c) { return c.id === state.category; }) || DATA.CATEGORIES[0];
-    const hasCustomFilter = state.category !== 'all' || state.filterTag !== 'all' || state.search.trim() !== '' || state.sortBy !== 'featured';
+    const hasCustomFilter = state.category !== 'all' || state.filterTag !== 'all' || state.priceMax !== 'all' || state.search.trim() !== '' || state.sortBy !== 'featured';
 
     el.catalogTitle.textContent = state.search.trim()
       ? 'Results for "' + state.search.trim() + '"'
@@ -508,12 +556,19 @@
     el.headerLocationText.textContent = state.selectedLandmark;
     el.myOrdersCount.textContent = state.orders.length;
 
+    if (state.wishlist.length > 0) {
+      el.wishlistCountBadge.hidden = false;
+      el.wishlistCountBadge.textContent = state.wishlist.length;
+    } else {
+      el.wishlistCountBadge.hidden = true;
+    }
+
     if (totals.itemCount === 0) {
       el.headerCartSummary.textContent = 'Cart';
       el.mobileCartBar.hidden = true;
       document.body.classList.remove('has-mobile-cart');
     } else {
-      el.headerCartSummary.textContent = totals.itemCount + ' • ' + S.formatINR(totals.grandTotal);
+      el.headerCartSummary.textContent = 'Cart (' + totals.itemCount + ')';
       el.mobileCartBar.hidden = false;
       el.mobileCartCount.textContent = totals.itemCount + (totals.itemCount === 1 ? ' item' : ' items') + (totals.deliveryFee === 0 ? ' • FREE Delivery' : ' • +' + S.formatINR(totals.deliveryFee) + ' delivery');
       el.mobileCartTotal.textContent = S.formatINR(totals.grandTotal);
@@ -528,27 +583,27 @@
     if (totals.tier.id === 'launch') {
       pct = 100;
       unlocked = true;
-      htmlMsg = '🎉 <strong>Launch Offer Active:</strong> First 5 Orders get <strong>FREE Delivery</strong>!';
+      htmlMsg = '🎉 Launch Offer: FREE Delivery active';
       el.toggleOfferModeBtn.textContent = 'Test ' + S.formatINR(minFree) + ' Tier';
     } else if (totals.unlockedByAmount) {
       pct = 100;
       unlocked = true;
-      htmlMsg = '🎁 <strong>FREE Delivery Unlocked!</strong> Saved ' + S.formatINR(totals.tier.fee) + ' on ' + S.formatINR(minFree) + '+ order.';
-      el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
+      htmlMsg = '🎁 FREE Delivery Unlocked (' + S.formatINR(minFree) + '+)';
+      el.toggleOfferModeBtn.textContent = 'Launch Offer';
     } else if (totals.itemCount === 0) {
       pct = 0;
-      htmlMsg = '🚚 Delivery: <strong>' + S.formatINR(state.settings.fee24) + ' (2–4 KM)</strong> • <strong>' + S.formatINR(state.settings.fee46) + ' (4–6 KM)</strong> • <strong>FREE on ' + S.formatINR(minFree) + '+</strong>';
-      el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
+      htmlMsg = 'FREE Delivery on ' + S.formatINR(minFree) + '+ • 2–4km ' + S.formatINR(state.settings.fee24);
+      el.toggleOfferModeBtn.textContent = 'Launch Offer';
     } else {
-      htmlMsg = 'Add <strong>' + S.formatINR(totals.amountRemaining) + '</strong> more for <strong>FREE Delivery</strong> (saves ' + S.formatINR(totals.tier.fee) + ')';
-      el.toggleOfferModeBtn.textContent = 'Apply Launch Offer';
+      htmlMsg = 'Add ' + S.formatINR(totals.amountRemaining) + ' for FREE Delivery';
+      el.toggleOfferModeBtn.textContent = 'Launch Offer';
     }
 
-    el.progressMessage.innerHTML = htmlMsg;
+    el.progressMessage.textContent = htmlMsg;
     el.headerProgressFill.style.width = pct + '%';
     el.deliveryProgressStrip.classList.toggle('unlocked', unlocked);
 
-    el.drawerProgressText.innerHTML = htmlMsg;
+    el.drawerProgressText.textContent = htmlMsg;
     el.drawerProgressFill.style.width = pct + '%';
     el.drawerProgressBox.classList.toggle('unlocked', unlocked);
   }
@@ -676,18 +731,30 @@
     const soldOut = p.status !== 'live';
 
     el.pmArt.innerHTML = S.renderProductImgHtml(p, '');
+    el.pmBreadcrumb.textContent = 'Home › ' + p.category.charAt(0).toUpperCase() + p.category.slice(1) + ' › ' + p.name;
     el.pmBadges.innerHTML =
       '<span class="rating-pill">' + S.escapeHtml(p.rating || '4.5') + ' ★</span>' +
-      '<span class="product-badge">' + S.escapeHtml(p.badge || 'Fresh') + '</span>' +
-      (discountPct > 0 ? '<span class="product-badge" style="background:#dbeafe;color:#1d4ed8">' + discountPct + '% OFF</span>' : '') +
+      '<span class="rating-count">' + (p.reviews || 84) + ' Ratings & Reviews</span>' +
+      '<span class="fk-assured-chip">✓ NapNow Assured</span>' +
       (soldOut ? '<span class="product-badge" style="background:#fef2f2;color:#dc2626">SOLD OUT</span>' : '');
     el.pmTitle.textContent = p.name;
-    el.pmUnit.textContent = p.unit + ' • ' + (p.reviews || 84) + ' Ratings';
+    el.pmUnit.textContent = 'Pack Size: ' + p.unit;
     el.pmDesc.textContent = p.desc || '';
     el.pmPrice.textContent = S.formatINR(p.price);
     el.pmMrp.textContent = mrp > p.price ? S.formatINR(mrp) : '';
+    el.pmDiscountText.textContent = discountPct > 0 ? discountPct + '% off' : '';
+    el.pmLocationLabel.textContent = state.selectedLandmark;
     el.pmActionWrap.innerHTML = renderStepperHtml(p, qty);
     el.pmBuyNowBtn.hidden = soldOut;
+  }
+
+  function renderWishlistModal() {
+    const items = state.wishlist.map(function (id) { return productMap[id]; }).filter(Boolean);
+    if (items.length === 0) {
+      el.wishlistBody.innerHTML = '<div style="text-align:center;padding:28px;color:#6b7280">Your Wishlist is empty. Tap ♡ on any product to save it!</div>';
+      return;
+    }
+    el.wishlistBody.innerHTML = '<div class="product-grid">' + items.map(renderProductCardHtml).join('') + '</div>';
   }
 
   function renderMyOrdersModal() {
@@ -708,7 +775,7 @@
             '<strong>Total: ' + S.formatINR(o.grandTotal) + '</strong>' +
             '<div style="display:flex;gap:6px">' +
               '<button type="button" class="btn btn-outline-dark btn-sm" data-reorder="' + S.escapeHtml(o.orderId) + '">↻ Reorder</button>' +
-              '<button type="button" class="btn btn-gold btn-sm" data-view-sheet="' + S.escapeHtml(o.orderId) + '">📄 Track &amp; Sheet</button>' +
+              '<button type="button" class="btn btn-fk-blue btn-sm" data-view-sheet="' + S.escapeHtml(o.orderId) + '">📄 Track &amp; Sheet</button>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -719,13 +786,14 @@
   function renderAllInteractive() {
     const totals = S.computeCartTotals(state.cart, productMap, state.selectedTier, state.settings);
     renderTopCategoriesStrip();
-    renderDealsShelf();
+    renderShelves();
     renderCategories();
     renderCatalog();
     renderProgressAndHeader(totals);
     renderCartDrawer(totals);
     renderLandmarkSelectors();
     if (!el.productModal.hidden) renderProductModal();
+    if (!el.wishlistModal.hidden) renderWishlistModal();
     if (!el.myOrdersModal.hidden) renderMyOrdersModal();
     if (!el.flipkartCheckoutModal.hidden && state.fkStep === 2) renderFlipkartSummary(totals);
     if (!el.flipkartCheckoutModal.hidden && state.fkStep === 3) el.fkStep3Total.textContent = S.formatINR(totals.grandTotal);
@@ -740,6 +808,7 @@
     el.flipkartCheckoutModal.hidden = true;
     el.locationModal.hidden = true;
     el.productModal.hidden = true;
+    el.wishlistModal.hidden = true;
     el.myOrdersModal.hidden = true;
     el.orderModal.hidden = true;
     el.adminLoginModal.hidden = true;
@@ -1142,16 +1211,27 @@
     el.setNewPassword.value = '';
   }
 
+  function syncSortUi(val) {
+    state.sortBy = val;
+    el.sortSelect.value = val;
+    Array.prototype.forEach.call(el.fkSortTabs.querySelectorAll('.fk-sort-tab'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-sort-val') === val);
+    });
+  }
+
   function resetAllFilters() {
     state.category = 'all';
     state.filterTag = 'all';
-    state.sortBy = 'featured';
+    state.priceMax = 'all';
     state.search = '';
     el.searchInput.value = '';
     el.searchClear.hidden = true;
-    el.sortSelect.value = 'featured';
+    syncSortUi('featured');
     Array.prototype.forEach.call(el.filterChips.querySelectorAll('.chip'), function (chip) {
       chip.classList.toggle('active', chip.getAttribute('data-filter') === 'all');
+    });
+    Array.prototype.forEach.call(el.priceRangeGroup.querySelectorAll('.chip'), function (chip) {
+      chip.classList.toggle('active', chip.getAttribute('data-price-max') === 'all');
     });
     renderAllInteractive();
   }
@@ -1161,6 +1241,12 @@
 
   function bindEvents() {
     document.addEventListener('click', function (e) {
+      const wishBtn = e.target.closest('[data-wish]');
+      if (wishBtn) {
+        toggleWishlist(wishBtn.getAttribute('data-wish'));
+        return;
+      }
+
       const actionBtn = e.target.closest('[data-action]');
       if (actionBtn) {
         const action = actionBtn.getAttribute('data-action');
@@ -1199,6 +1285,14 @@
         return;
       }
 
+      const jumpCatBtn = e.target.closest('[data-jump-cat]');
+      if (jumpCatBtn) {
+        state.category = jumpCatBtn.getAttribute('data-jump-cat');
+        renderAllInteractive();
+        document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
       const topCatBtn = e.target.closest('[data-top-cat]');
       if (topCatBtn) {
         state.category = topCatBtn.getAttribute('data-top-cat');
@@ -1221,6 +1315,29 @@
           c.classList.toggle('active', c === chipBtn);
         });
         renderAllInteractive();
+        return;
+      }
+
+      const priceBtn = e.target.closest('[data-price-max]');
+      if (priceBtn) {
+        state.priceMax = priceBtn.getAttribute('data-price-max');
+        Array.prototype.forEach.call(el.priceRangeGroup.querySelectorAll('.chip'), function (c) {
+          c.classList.toggle('active', c === priceBtn);
+        });
+        renderAllInteractive();
+        return;
+      }
+
+      const sortTabBtn = e.target.closest('[data-sort-val]');
+      if (sortTabBtn) {
+        syncSortUi(sortTabBtn.getAttribute('data-sort-val'));
+        renderCatalog();
+        return;
+      }
+
+      const slideDot = e.target.closest('[data-slide-to]');
+      if (slideDot) {
+        setCarouselSlide(Number(slideDot.getAttribute('data-slide-to')));
         return;
       }
 
@@ -1338,6 +1455,9 @@
       }
     });
 
+    el.fkPrevSlide.addEventListener('click', function () { setCarouselSlide(state.carouselIdx - 1); });
+    el.fkNextSlide.addEventListener('click', function () { setCarouselSlide(state.carouselIdx + 1); });
+
     [el.cartTierGroup, el.modalTierGroup].forEach(function (group) {
       group.addEventListener('change', function (e) {
         if (e.target && e.target.type === 'radio') {
@@ -1384,7 +1504,7 @@
     });
 
     el.sortSelect.addEventListener('change', function () {
-      state.sortBy = el.sortSelect.value;
+      syncSortUi(el.sortSelect.value);
       renderCatalog();
     });
 
@@ -1418,6 +1538,7 @@
 
     el.locationTrigger.addEventListener('click', function () { openModal(el.locationModal); });
     el.openZoneModalHero.addEventListener('click', function () { openModal(el.locationModal); });
+    el.pmChangeLocBtn.addEventListener('click', function () { openModal(el.locationModal); });
 
     el.jumpDairyBtn.addEventListener('click', function () {
       state.category = 'dairy';
@@ -1428,6 +1549,11 @@
     el.myOrdersTrigger.addEventListener('click', function () {
       renderMyOrdersModal();
       openModal(el.myOrdersModal);
+    });
+
+    el.wishlistTrigger.addEventListener('click', function () {
+      renderWishlistModal();
+      openModal(el.wishlistModal);
     });
 
     el.cartTrigger.addEventListener('click', openCartDrawer);
@@ -1643,6 +1769,9 @@
     populateFormFromState();
     renderAllInteractive();
     bindEvents();
+    setInterval(function () {
+      setCarouselSlide(state.carouselIdx + 1);
+    }, 5000);
     if (window.location.hash === '#admin' || window.location.search.indexOf('admin=1') !== -1) {
       openAdminGate();
     }

@@ -3520,3 +3520,708 @@ body.fk-theme {
     grid-auto-columns: minmax(156px, 168px);
   }
 }
+
+
+/* ==========================================================================
+   Full Flipkart Clone Styling (.fk-full-clone)
+   ========================================================================== */
+body.fk-full-clone {
+  background: #f1f3f6;
+}
+
+.fk-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  flex-wrap: wrap;
+}
+
+.fk-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fk-logo-sm {
+  width: 36px;
+  height: 36px;
+}
+
+.fk-brand-link .fk-brand-wordmark {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.fk-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fk-nav-white-btn {
+  background: #ffffff;
+  color: #2874f0;
+  border: none;
+  border-radius: 2px;
+  height: 34px;
+  padding: 0 16px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.fk-nav-link-btn {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.fk-nav-link-btn:hover {
+  color: #ffe500;
+}
+
+.wish-count-badge {
+  background: #ffe500;
+  color: #111214;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.fk-cart-nav-btn {
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  padding: 0 10px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.fk-cart-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Flipkart Subbar (Location + Live GPS + Progress) */
+.fk-subbar {
+  background: #ffffff;
+  color: var(--text);
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.fk-subbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  flex-wrap: wrap;
+}
+
+.fk-deliver-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #212121;
+  cursor: pointer;
+  flex-wrap: wrap;
+  text-align: left;
+}
+
+.fk-eta-chip {
+  background: #e8f5e9;
+  color: #2e7d32;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.fk-change-link {
+  color: #2874f0;
+  font-weight: 700;
+}
+
+.fk-subbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fk-mini-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #424242;
+}
+
+.fk-mini-progress.unlocked {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.fk-thin-track {
+  height: 3px;
+  border-radius: 0;
+  background: #e5e7eb;
+}
+
+.fk-main {
+  padding-top: 12px;
+}
+
+/* Flipkart Buttons */
+.btn-fk-blue {
+  background: #2874f0;
+  color: #ffffff;
+  border-color: #2874f0;
+  border-radius: 3px;
+}
+
+.btn-fk-blue:hover {
+  background: #1d5ec9;
+}
+
+.btn-fk-yellow {
+  background: #ffe500;
+  color: #111214;
+  border-color: #ffe500;
+  border-radius: 3px;
+}
+
+.btn-fk-yellow:hover {
+  background: #f5d800;
+}
+
+.btn-fk-amber {
+  background: #ff9f00;
+  color: #ffffff;
+  border-color: #ff9f00;
+  border-radius: 3px;
+}
+
+.btn-fk-amber:hover {
+  background: #e68f00;
+}
+
+/* Flipkart Full-Width Banner Carousel */
+.fk-carousel-wrap {
+  margin-bottom: 14px;
+}
+
+.fk-carousel {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.fk-slides {
+  display: flex;
+  transition: transform 0.42s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.fk-slide {
+  min-width: 100%;
+  padding: 26px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: #ffffff;
+  min-height: 215px;
+}
+
+.slide-blue {
+  background: linear-gradient(135deg, #2874f0 0%, #154bb8 100%);
+}
+
+.slide-green {
+  background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
+}
+
+.slide-dark {
+  background: linear-gradient(135deg, #172337 0%, #28364d 100%);
+}
+
+.fk-slide-content {
+  max-width: 580px;
+}
+
+.fk-slide-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffe500;
+  margin-bottom: 6px;
+}
+
+.fk-slide-content h1,
+.fk-slide-content h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.8vw, 30px);
+  font-weight: 800;
+  line-height: 1.18;
+}
+
+.fk-slide-content p {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.fk-slide-btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fk-slide-visual {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.fk-slide-visual img {
+  width: 115px;
+  height: 115px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 8px;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.fk-car-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 68px;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: #212121;
+  font-size: 26px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.fk-car-arrow.prev {
+  left: 0;
+  border-radius: 0 4px 4px 0;
+}
+
+.fk-car-arrow.next {
+  right: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.fk-car-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.fk-car-dots button {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  padding: 0;
+}
+
+.fk-car-dots button.active {
+  width: 22px;
+  background: #ffe500;
+}
+
+/* Flipkart Two-Column Catalog Layout (Left Filters + Right Results) */
+.fk-catalog-section {
+  margin-top: 16px;
+}
+
+.fk-catalog-layout {
+  display: grid;
+  grid-template-columns: 245px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.fk-sidebar {
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  padding: 14px;
+  position: sticky;
+  top: 108px;
+}
+
+.fk-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 12px;
+}
+
+.fk-sidebar-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.fk-clear-all {
+  border: none;
+  background: transparent;
+  color: #2874f0;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fk-filter-block {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.fk-filter-block:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.fk-filter-block h4 {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #424242;
+}
+
+.fk-side-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fk-side-cats .cat-pill {
+  border: none;
+  box-shadow: none;
+  padding: 7px 9px;
+  border-radius: 4px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+
+.fk-side-cats .cat-pill.active {
+  background: #eff6ff;
+  color: #2874f0;
+}
+
+.fk-side-cats .cat-pill.active .cat-pill-count {
+  background: #2874f0;
+  color: #ffffff;
+}
+
+.fk-side-chips,
+.fk-price-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fk-results-col {
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  padding: 14px;
+  min-width: 0;
+}
+
+.fk-results-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fk-results-title-row h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.fk-mobile-sort-wrap {
+  display: none;
+}
+
+.fk-sort-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid #f0f0f0;
+  margin: 10px 0 14px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+}
+
+.fk-sort-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #212121;
+  white-space: nowrap;
+}
+
+.fk-sort-tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 7px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #424242;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fk-sort-tab.active {
+  color: #2874f0;
+  font-weight: 700;
+  border-bottom-color: #2874f0;
+}
+
+/* Wishlist Heart on Product Cards */
+.wish-heart-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.92);
+  color: #9ca3af;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wish-heart-btn.active {
+  color: #ef4444;
+  border-color: #fecaca;
+  background: #fff1f2;
+}
+
+.fk-card-wrap {
+  position: relative;
+}
+
+.fk-assured-chip {
+  font-size: 10px;
+  font-weight: 800;
+  color: #2874f0;
+  background: #eff6ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Two-Column Flipkart Product Detail Modal */
+.modal-fk-product-card {
+  width: min(760px, 100%);
+  padding: 20px;
+}
+
+.fk-pm-grid {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.fk-pm-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fk-pm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.fk-pm-actions .add-btn,
+.fk-pm-actions .qty-stepper {
+  width: 100%;
+  height: 42px;
+}
+
+.fk-pm-actions .add-btn {
+  background: #ff9f00;
+  border-color: #ff9f00;
+  color: #ffffff;
+  border-radius: 3px;
+}
+
+.pm-breadcrumb {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.fk-pm-right h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.fk-pm-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+
+.fk-pm-offers {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.fk-pm-offers h4 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.fk-pm-offers ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.fk-pm-delivery-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+.fk-drawer-head {
+  background: #2874f0;
+  color: #ffffff;
+}
+
+.fk-drawer-head .drawer-sub {
+  color: #ffe500;
+}
+
+@media (max-width: 920px) {
+  .fk-catalog-layout {
+    grid-template-columns: 1fr;
+  }
+  .fk-sidebar {
+    position: static;
+  }
+  .fk-side-cats {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fk-side-cats::-webkit-scrollbar {
+    display: none;
+  }
+  .fk-pm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .fk-nav-left {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fk-search-wrap {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .fk-nav-actions {
+    display: none;
+  }
+  .fk-slide {
+    padding: 18px 16px 26px;
+    min-height: 175px;
+  }
+  .fk-slide-visual {
+    display: none;
+  }
+  .fk-car-arrow {
+    display: none;
+  }
+  .fk-sort-tabs {
+    display: none;
+  }
+  .fk-mobile-sort-wrap {
+    display: block;
+  }
+  .fk-subbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
