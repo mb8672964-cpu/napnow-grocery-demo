@@ -1,8 +1,6 @@
 /**
- * NapNow Full Flipkart-Style Storefront Controller (index.html)
- * Features: Flipkart Navbar, Banner Carousel, 2-Column Filters + Sort Tabs,
- * Wishlist, Fresh & Deal Shelves, Live GPS Distance Detection, 3-Step Checkout,
- * Printable Order Sheet, My Orders, and Hidden Admin Access.
+ * NapNow Flipkart App UI Storefront Controller (index.html)
+ * Matches Flipkart mobile app layout + Live GPS + 3-Step Checkout + Printable Order Sheet + Hidden Admin
  */
 (function () {
   'use strict';
@@ -64,32 +62,24 @@
     headerLogo: document.getElementById('headerLogo'),
     headerLocationText: document.getElementById('headerLocationText'),
     locationTrigger: document.getElementById('locationTrigger'),
+    offerPillLabel: document.getElementById('offerPillLabel'),
     headerLiveGpsBtn: document.getElementById('headerLiveGpsBtn'),
-    heroLiveGpsBtn: document.getElementById('heroLiveGpsBtn'),
     modalLiveGpsBtn: document.getElementById('modalLiveGpsBtn'),
     checkoutLiveGpsBtn: document.getElementById('checkoutLiveGpsBtn'),
     modalGpsStatus: document.getElementById('modalGpsStatus'),
     checkoutGpsStatus: document.getElementById('checkoutGpsStatus'),
     searchInput: document.getElementById('searchInput'),
     searchClear: document.getElementById('searchClear'),
-    storeStatusText: document.getElementById('storeStatusText'),
+    voiceHintBtn: document.getElementById('voiceHintBtn'),
     myOrdersTrigger: document.getElementById('myOrdersTrigger'),
     myOrdersCount: document.getElementById('myOrdersCount'),
-    wishlistTrigger: document.getElementById('wishlistTrigger'),
-    wishlistCountBadge: document.getElementById('wishlistCountBadge'),
-    cartTrigger: document.getElementById('cartTrigger'),
-    headerCartSummary: document.getElementById('headerCartSummary'),
     deliveryProgressStrip: document.getElementById('deliveryProgressStrip'),
     progressMessage: document.getElementById('progressMessage'),
     toggleOfferModeBtn: document.getElementById('toggleOfferModeBtn'),
     headerProgressFill: document.getElementById('headerProgressFill'),
     loadSampleCartBtn: document.getElementById('loadSampleCartBtn'),
-    openZoneModalHero: document.getElementById('openZoneModalHero'),
-    jumpDairyBtn: document.getElementById('jumpDairyBtn'),
     fkTopCategories: document.getElementById('fkTopCategories'),
     fkSlides: document.getElementById('fkSlides'),
-    fkPrevSlide: document.getElementById('fkPrevSlide'),
-    fkNextSlide: document.getElementById('fkNextSlide'),
     fkCarouselDots: document.getElementById('fkCarouselDots'),
     dealsShelfRow: document.getElementById('dealsShelfRow'),
     freshShelfRow: document.getElementById('freshShelfRow'),
@@ -105,11 +95,12 @@
     productGrid: document.getElementById('productGrid'),
     emptyCatalog: document.getElementById('emptyCatalog'),
     emptyResetBtn: document.getElementById('emptyResetBtn'),
-    mobileCartBar: document.getElementById('mobileCartBar'),
-    mobileCartCount: document.getElementById('mobileCartCount'),
-    mobileCartTotal: document.getElementById('mobileCartTotal'),
-    mobileCartBtn: document.getElementById('mobileCartBtn'),
+    floatingLiveCard: document.getElementById('floatingLiveCard'),
+    closeLiveFloatBtn: document.getElementById('closeLiveFloatBtn'),
+    openLiveDealBtn: document.getElementById('openLiveDealBtn'),
     fkBottomNav: document.getElementById('fkBottomNav'),
+    dockCartBadge: document.getElementById('dockCartBadge'),
+    fabQuickGpsBtn: document.getElementById('fabQuickGpsBtn'),
     backdrop: document.getElementById('backdrop'),
     cartDrawer: document.getElementById('cartDrawer'),
     closeCartBtn: document.getElementById('closeCartBtn'),
@@ -189,6 +180,8 @@
     wishlistModal: document.getElementById('wishlistModal'),
     wishlistBody: document.getElementById('wishlistBody'),
     myOrdersModal: document.getElementById('myOrdersModal'),
+    openWishlistFromOrders: document.getElementById('openWishlistFromOrders'),
+    openLocFromOrders: document.getElementById('openLocFromOrders'),
     myOrdersList: document.getElementById('myOrdersList'),
 
     // Order Confirmation & Printable Sheet Modal
@@ -270,13 +263,6 @@
     setTimeout(function () { toast.remove(); }, 2600);
   }
 
-  function updateStoreStatus() {
-    const hour = new Date().getHours();
-    const isOpen = hour >= 8 && hour < 21;
-    el.storeStatusText.textContent = isOpen ? '30–60 Mins • Open' : 'Pre-Order • 8 AM';
-  }
-
-  // Banner Carousel
   function setCarouselSlide(idx) {
     const total = 3;
     state.carouselIdx = (idx + total) % total;
@@ -288,7 +274,7 @@
 
   // Live GPS Detection
   function setGpsButtonsLoading(loading) {
-    [el.headerLiveGpsBtn, el.heroLiveGpsBtn, el.modalLiveGpsBtn, el.checkoutLiveGpsBtn].forEach(function (btn) {
+    [el.modalLiveGpsBtn, el.checkoutLiveGpsBtn].forEach(function (btn) {
       if (!btn) return;
       if (loading) {
         btn.setAttribute('data-prev-text', btn.textContent);
@@ -300,6 +286,10 @@
         btn.disabled = false;
       }
     });
+    if (el.headerLiveGpsBtn) {
+      el.headerLiveGpsBtn.style.opacity = loading ? '0.6' : '1';
+      el.headerLiveGpsBtn.disabled = loading;
+    }
   }
 
   function renderGpsStatusBanner(msg, isError) {
@@ -318,6 +308,7 @@
   function triggerLiveLocation(fromCheckout) {
     setGpsButtonsLoading(true);
     renderGpsStatusBanner('Requesting live GPS location from your device...', false);
+    showToast('📡 Detecting your live GPS location...');
 
     S.detectLiveLocation(
       function (res) {
@@ -477,25 +468,26 @@
     return list;
   }
 
-  const CAT_THUMBS = {
-    grocery: 'assets/products/gr-atta.jpg',
-    fruits: 'assets/products/fr-apple.jpg',
-    vegetables: 'assets/products/vg-tomato.jpg',
-    dairy: 'assets/products/dy-milk.jpg',
-    bakery: 'assets/products/bk-muffin.jpg',
-    stationery: 'assets/products/st-notebook.jpg'
+  // White outline SVG icons inside the royal blue Flipkart header
+  const HEADER_TAB_SVGS = {
+    all: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    grocery: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    fruits: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20c4.4 0 7-3.6 7-8 0-3.5-2-6-5-6-1 0-1.6.5-2 .5S11 6 10 6c-3 0-5 2.5-5 6 0 4.4 2.6 8 7 8z"/><path d="M12 6c0-2 1.5-4 3.5-4"/></svg>',
+    vegetables: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22V12"/><path d="M12 12c4-4 8-3 8 1 0 4-4 5-8 3"/><path d="M12 12C8 8 4 9 4 13c0 4 4 5 8 3"/><path d="M12 12c0-5 2-9 0-9s0 4 0 9"/></svg>',
+    dairy: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2h8l2 5v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7l2-5z"/><line x1="6" y1="8" x2="18" y2="8"/></svg>',
+    bakery: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15c0-5 3.6-9 8-9s8 4 8 9v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3z"/><line x1="9" y1="10" x2="9" y2="14"/><line x1="15" y1="10" x2="15" y2="14"/></svg>',
+    stationery: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>'
   };
 
   function renderTopCategoriesStrip() {
     el.fkTopCategories.innerHTML = DATA.CATEGORIES.map(function (cat) {
-      const thumb = CAT_THUMBS[cat.id];
+      const label = cat.id === 'all' ? 'For You' : cat.id === 'vegetables' ? 'Veggies' : cat.name;
       const active = state.category === cat.id ? ' active' : '';
       return (
-        '<button type="button" class="fk-cat-tile' + active + '" data-top-cat="' + cat.id + '">' +
-          '<span class="fk-cat-thumb">' +
-            (thumb ? '<img src="' + thumb + '" alt="' + S.escapeHtml(cat.name) + '" />' : '<span>' + cat.icon + '</span>') +
-          '</span>' +
-          '<span class="fk-cat-label">' + S.escapeHtml(cat.name) + '</span>' +
+        '<button type="button" role="tab" aria-selected="' + (state.category === cat.id ? 'true' : 'false') +
+        '" class="fk-htab' + active + '" data-top-cat="' + cat.id + '">' +
+          '<span class="fk-htab-icon">' + (HEADER_TAB_SVGS[cat.id] || HEADER_TAB_SVGS.all) + '</span>' +
+          '<span class="fk-htab-label">' + S.escapeHtml(label) + '</span>' +
         '</button>'
       );
     }).join('');
@@ -506,12 +498,36 @@
     const deals = visible.filter(function (p) {
       return p.status === 'live' && Array.isArray(p.tags) && p.tags.indexOf('bestseller') !== -1;
     }).slice(0, 8);
-    el.dealsShelfRow.innerHTML = deals.map(renderProductCardHtml).join('');
+
+    // Exact "Still looking for these?" white rounded mini-deal cards inside crimson swirl container
+    el.dealsShelfRow.innerHTML = deals.map(function (p) {
+      const mrp = p.mrp || p.price;
+      const pct = mrp > p.price ? Math.round(((mrp - p.price) / mrp) * 100) : 10;
+      return (
+        '<button type="button" class="fk-mini-deal-card" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '">' +
+          '<div class="fk-mini-deal-img">' +
+            '<span class="fk-blue-pct-badge">↓' + pct + '%</span>' +
+            S.renderProductImgHtml(p, '') +
+          '</div>' +
+          '<span class="fk-mini-deal-name">' + S.escapeHtml(p.name) + '</span>' +
+          '<span class="fk-mini-deal-sub">Deals for you • ' + S.formatINR(p.price) + '</span>' +
+        '</button>'
+      );
+    }).join('');
 
     const fresh = visible.filter(function (p) {
       return p.status === 'live' && (p.category === 'vegetables' || p.category === 'fruits' || p.category === 'dairy' || p.category === 'bakery');
     }).slice(0, 8);
-    el.freshShelfRow.innerHTML = fresh.map(renderProductCardHtml).join('');
+
+    el.freshShelfRow.innerHTML = fresh.map(function (p) {
+      return (
+        '<button type="button" class="fk-sugg-card" data-action="inspect" data-id="' + S.escapeHtml(p.id) + '">' +
+          '<div class="fk-sugg-img">' + S.renderProductImgHtml(p, '') + '</div>' +
+          '<span class="fk-sugg-name">' + S.escapeHtml(p.name) + '</span>' +
+          '<span class="fk-sugg-price">' + S.formatINR(p.price) + ' <small style="color:#6b7280;font-weight:500">' + S.escapeHtml(p.unit) + '</small></span>' +
+        '</button>'
+      );
+    }).join('');
   }
 
   function renderCategories() {
@@ -556,23 +572,11 @@
     el.headerLocationText.textContent = state.selectedLandmark;
     el.myOrdersCount.textContent = state.orders.length;
 
-    if (state.wishlist.length > 0) {
-      el.wishlistCountBadge.hidden = false;
-      el.wishlistCountBadge.textContent = state.wishlist.length;
+    if (totals.itemCount > 0) {
+      el.dockCartBadge.hidden = false;
+      el.dockCartBadge.textContent = totals.itemCount;
     } else {
-      el.wishlistCountBadge.hidden = true;
-    }
-
-    if (totals.itemCount === 0) {
-      el.headerCartSummary.textContent = 'Cart';
-      el.mobileCartBar.hidden = true;
-      document.body.classList.remove('has-mobile-cart');
-    } else {
-      el.headerCartSummary.textContent = 'Cart (' + totals.itemCount + ')';
-      el.mobileCartBar.hidden = false;
-      el.mobileCartCount.textContent = totals.itemCount + (totals.itemCount === 1 ? ' item' : ' items') + (totals.deliveryFee === 0 ? ' • FREE Delivery' : ' • +' + S.formatINR(totals.deliveryFee) + ' delivery');
-      el.mobileCartTotal.textContent = S.formatINR(totals.grandTotal);
-      document.body.classList.add('has-mobile-cart');
+      el.dockCartBadge.hidden = true;
     }
 
     const minFree = Number(state.settings.freeDeliveryThreshold) || 599;
@@ -583,20 +587,20 @@
     if (totals.tier.id === 'launch') {
       pct = 100;
       unlocked = true;
-      htmlMsg = '🎉 Launch Offer: FREE Delivery active';
-      el.toggleOfferModeBtn.textContent = 'Test ' + S.formatINR(minFree) + ' Tier';
+      el.offerPillLabel.textContent = 'Free';
+      htmlMsg = '🎉 Launch Offer: FREE Delivery active on First 5 Orders!';
     } else if (totals.unlockedByAmount) {
       pct = 100;
       unlocked = true;
-      htmlMsg = '🎁 FREE Delivery Unlocked (' + S.formatINR(minFree) + '+)';
-      el.toggleOfferModeBtn.textContent = 'Launch Offer';
+      el.offerPillLabel.textContent = 'Free';
+      htmlMsg = '🎁 FREE Delivery Unlocked (' + S.formatINR(minFree) + '+ within 6 KM)';
     } else if (totals.itemCount === 0) {
       pct = 0;
-      htmlMsg = 'FREE Delivery on ' + S.formatINR(minFree) + '+ • 2–4km ' + S.formatINR(state.settings.fee24);
-      el.toggleOfferModeBtn.textContent = 'Launch Offer';
+      el.offerPillLabel.textContent = S.formatINR(totals.tier.fee);
+      htmlMsg = '🚚 FREE Delivery on ' + S.formatINR(minFree) + '+ • 2–4km ' + S.formatINR(state.settings.fee24) + ' • 4–6km ' + S.formatINR(state.settings.fee46);
     } else {
-      htmlMsg = 'Add ' + S.formatINR(totals.amountRemaining) + ' for FREE Delivery';
-      el.toggleOfferModeBtn.textContent = 'Launch Offer';
+      el.offerPillLabel.textContent = S.formatINR(totals.tier.fee);
+      htmlMsg = 'Add ' + S.formatINR(totals.amountRemaining) + ' more for FREE Delivery!';
     }
 
     el.progressMessage.textContent = htmlMsg;
@@ -1297,7 +1301,9 @@
       if (topCatBtn) {
         state.category = topCatBtn.getAttribute('data-top-cat');
         renderAllInteractive();
-        document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+        if (state.category !== 'all') {
+          document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+        }
         return;
       }
 
@@ -1357,15 +1363,15 @@
       const bnavBtn = e.target.closest('[data-bnav]');
       if (bnavBtn) {
         const dest = bnavBtn.getAttribute('data-bnav');
-        Array.prototype.forEach.call(el.fkBottomNav.querySelectorAll('.fk-bnav-btn'), function (b) {
+        Array.prototype.forEach.call(el.fkBottomNav.querySelectorAll('.fk-dock-btn'), function (b) {
           b.classList.toggle('active', b === bnavBtn);
         });
         if (dest === 'home') {
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (dest === 'deals') {
+          document.querySelector('.fk-red-shelf-sec').scrollIntoView({ behavior: 'smooth' });
         } else if (dest === 'categories') {
           document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
-        } else if (dest === 'location') {
-          openModal(el.locationModal);
         } else if (dest === 'orders') {
           renderMyOrdersModal();
           openModal(el.myOrdersModal);
@@ -1455,9 +1461,6 @@
       }
     });
 
-    el.fkPrevSlide.addEventListener('click', function () { setCarouselSlide(state.carouselIdx - 1); });
-    el.fkNextSlide.addEventListener('click', function () { setCarouselSlide(state.carouselIdx + 1); });
-
     [el.cartTierGroup, el.modalTierGroup].forEach(function (group) {
       group.addEventListener('change', function (e) {
         if (e.target && e.target.type === 'radio') {
@@ -1503,6 +1506,11 @@
       el.searchInput.focus();
     });
 
+    el.voiceHintBtn.addEventListener('click', function () {
+      el.searchInput.focus();
+      showToast('Type item name e.g. Atta, Milk, Tomatoes...');
+    });
+
     el.sortSelect.addEventListener('change', function () {
       syncSortUi(el.sortSelect.value);
       renderCatalog();
@@ -1530,34 +1538,35 @@
         : 'Switched to standard distance pricing');
     });
 
+    el.closeLiveFloatBtn.addEventListener('click', function () {
+      el.floatingLiveCard.hidden = true;
+    });
+
+    el.openLiveDealBtn.addEventListener('click', loadSampleCart);
+    el.fabQuickGpsBtn.addEventListener('click', function () { openModal(el.locationModal); });
+
     // Live GPS Buttons
     el.headerLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(false); });
-    el.heroLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(false); });
     el.modalLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(false); });
     el.checkoutLiveGpsBtn.addEventListener('click', function () { triggerLiveLocation(true); });
 
     el.locationTrigger.addEventListener('click', function () { openModal(el.locationModal); });
-    el.openZoneModalHero.addEventListener('click', function () { openModal(el.locationModal); });
     el.pmChangeLocBtn.addEventListener('click', function () { openModal(el.locationModal); });
-
-    el.jumpDairyBtn.addEventListener('click', function () {
-      state.category = 'dairy';
-      renderAllInteractive();
-      document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
-    });
 
     el.myOrdersTrigger.addEventListener('click', function () {
       renderMyOrdersModal();
       openModal(el.myOrdersModal);
     });
 
-    el.wishlistTrigger.addEventListener('click', function () {
+    el.openWishlistFromOrders.addEventListener('click', function () {
       renderWishlistModal();
       openModal(el.wishlistModal);
     });
 
-    el.cartTrigger.addEventListener('click', openCartDrawer);
-    el.mobileCartBtn.addEventListener('click', openCartDrawer);
+    el.openLocFromOrders.addEventListener('click', function () {
+      openModal(el.locationModal);
+    });
+
     el.closeCartBtn.addEventListener('click', closeAllOverlays);
     el.emptyShopBtn.addEventListener('click', closeAllOverlays);
     el.backdrop.addEventListener('click', closeAllOverlays);
@@ -1765,7 +1774,6 @@
 
   function init() {
     el.headerLogo.innerHTML = ICONS.NAPNOW_LOGO_SVG;
-    updateStoreStatus();
     populateFormFromState();
     renderAllInteractive();
     bindEvents();

@@ -3,189 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NapNow Grocery — Online Shopping in Campierganj (Flipkart-Style Store)</title>
-  <meta name="description" content="Shop Grocery, Fruits, Vegetables, Dairy, Bakery & Stationery in Campierganj with 30–60 min delivery and live GPS distance tracking on NapNow." />
+  <title>NapNow — Grocery &amp; Daily Needs (Campierganj)</title>
+  <meta name="description" content="Shop Grocery, Fruits, Vegetables, Dairy, Bakery & Stationery in Campierganj with 30–60 min delivery and live GPS location on NapNow." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body class="fk-theme fk-full-clone">
-  <!-- Flipkart Royal Blue Main Navbar -->
-  <header class="site-header fk-site-header no-print" id="siteHeader">
-    <div class="container fk-nav-inner">
-      <div class="fk-nav-left">
-        <a href="#top" class="brand-link fk-brand-link" aria-label="NapNow Home">
-          <span class="brand-logo fk-logo-sm" id="headerLogo"></span>
-          <span class="brand-text">
-            <span class="brand-name fk-brand-wordmark" id="headerBrandName">Nap<span>Now</span></span>
-            <span class="brand-tag fk-plus-tag" id="headerBrandTag">Explore <span>Plus ✦</span></span>
-          </span>
-        </a>
+<body class="fk-app-theme">
+  <!-- Flipkart App Style Royal Blue Header -->
+  <header class="fk-app-header no-print" id="siteHeader">
+    <div class="container fk-app-header-inner">
+      <!-- Row 1: HOME Address + Ticket / SuperCoin Pills -->
+      <div class="fk-top-row">
+        <div class="fk-home-loc-group">
+          <button type="button" class="fk-logo-tap-btn" id="headerLogo" aria-label="NapNow Home"></button>
+          <button type="button" class="fk-home-addr-btn" id="locationTrigger" aria-label="Change delivery location">
+            <span class="fk-home-tag">🏠 HOME</span>
+            <span class="fk-addr-trunc" id="headerLocationText">Campierganj Main Market</span>
+            <span class="fk-chev" aria-hidden="true">⌄</span>
+          </button>
+        </div>
 
-        <div class="header-search fk-search-wrap">
-          <label for="searchInput" class="sr-only">Search for products, brands and more</label>
-          <input type="search" id="searchInput" placeholder="Search for products, brands and more" autocomplete="off" />
-          <button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button>
-          <span class="fk-search-btn" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <div class="fk-top-pills">
+          <button type="button" class="fk-glass-pill" id="toggleOfferModeBtn" title="Toggle Launch Offer / Delivery Tier">
+            <span>🎟️</span>
+            <span id="offerPillLabel">Free</span>
+          </button>
+          <button type="button" class="fk-glass-pill fk-coin-pill" id="myOrdersTrigger" aria-label="My Orders">
+            <span class="coin-dot">⚡</span>
+            <span id="myOrdersCount">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Pill Search Input + Live GPS Scanner Icon -->
+      <div class="fk-search-row">
+        <div class="fk-pill-search">
+          <span class="fk-pill-search-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
           </span>
-        </div>
-      </div>
-
-      <div class="fk-nav-actions">
-        <button type="button" class="fk-nav-white-btn" id="myOrdersTrigger" aria-label="View My Orders">
-          <span>My Orders</span>
-          <span class="orders-badge" id="myOrdersCount">0</span>
-        </button>
-
-        <button type="button" class="fk-nav-link-btn" id="wishlistTrigger" aria-label="View Saved Wishlist">
-          <span>♡ Wishlist</span>
-          <span class="wish-count-badge" id="wishlistCountBadge" hidden>0</span>
-        </button>
-
-        <button type="button" class="fk-nav-link-btn" id="loadSampleCartBtn" title="Quick Demo Basket">
-          <span>⚡ Demo Cart</span>
-        </button>
-
-        <button type="button" class="cart-btn fk-cart-nav-btn" id="cartTrigger" aria-label="Open shopping cart">
-          <span class="cart-btn-icon" aria-hidden="true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+          <label for="searchInput" class="sr-only">Search grocery items</label>
+          <input type="search" id="searchInput" placeholder="Search atta, milk, tomatoes..." autocomplete="off" />
+          <button type="button" class="search-clear fk-app-clear" id="searchClear" aria-label="Clear search" hidden>✕</button>
+          <button type="button" class="fk-mic-btn" id="voiceHintBtn" aria-label="Quick voice search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
             </svg>
-          </span>
-          <span class="cart-btn-info" id="headerCartSummary">Cart</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Flipkart Location & Live GPS Sub-bar -->
-    <div class="fk-subbar">
-      <div class="container fk-subbar-inner">
-        <button type="button" class="fk-deliver-btn" id="locationTrigger">
-          <span>📍 Deliver to <strong id="headerLocationText">Campierganj Main Market</strong></span>
-          <span class="fk-eta-chip" id="storeStatusText">30–60 Mins • Open</span>
-          <span class="fk-change-link">Change ▾</span>
-        </button>
-
-        <div class="fk-subbar-right">
-          <button type="button" class="gps-inline-btn" id="headerLiveGpsBtn">📍 Use Live Location</button>
-          <div class="fk-mini-progress" id="deliveryProgressStrip">
-            <span id="progressMessage">Add ₹599 for FREE Delivery</span>
-            <button type="button" class="tier-switch-link" id="toggleOfferModeBtn">Switch Offer</button>
-          </div>
+          </button>
         </div>
+
+        <button type="button" class="fk-scan-gps-btn" id="headerLiveGpsBtn" aria-label="Detect Live GPS Location" title="Detect Live Location (GPS)">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
       </div>
-      <div class="progress-track fk-thin-track" aria-hidden="true">
-        <div class="progress-fill" id="headerProgressFill"></div>
-      </div>
+
+      <!-- Row 3: White Outline Icon Category Tabs (Inside Blue Header) -->
+      <div class="fk-header-tabs" id="fkTopCategories" role="tablist" aria-label="Departments"></div>
     </div>
   </header>
 
-  <main id="top" class="main-content fk-main no-print">
-    <!-- Flipkart Top Department Strip -->
-    <section class="fk-cat-strip-wrap container" aria-label="Shop by Department">
-      <div class="fk-cat-strip" id="fkTopCategories"></div>
-    </section>
+  <!-- Live Delivery Progress Hairline Strip -->
+  <div class="fk-progress-bar-strip no-print" id="deliveryProgressStrip">
+    <div class="container fk-prog-inner">
+      <span id="progressMessage">🚚 Add ₹599 for FREE Delivery (2–4 KM ₹15 • First 5 Orders FREE)</span>
+      <button type="button" class="fk-prog-demo-btn" id="loadSampleCartBtn">⚡ Demo Cart</button>
+    </div>
+    <div class="progress-track fk-thin-track" aria-hidden="true">
+      <div class="progress-fill" id="headerProgressFill"></div>
+    </div>
+  </div>
 
-    <!-- Flipkart Full-Width Banner Carousel -->
-    <section class="fk-carousel-wrap container" aria-label="Featured Offers">
-      <div class="fk-carousel" id="fkBannerCarousel">
+  <main id="top" class="main-content fk-app-main no-print">
+    <!-- Hero Banner Carousel + Pill Dots Underneath -->
+    <section class="container fk-app-carousel-sec" aria-label="Featured Sale">
+      <div class="fk-app-carousel" id="fkBannerCarousel">
         <div class="fk-slides" id="fkSlides">
-          <div class="fk-slide slide-blue">
-            <div class="fk-slide-content">
-              <span class="fk-slide-kicker">⚡ NAPNOW SUPERMARKET • CAMPIERGANJ</span>
-              <h1>Big Grocery Savings — Delivered in 30–60 Mins!</h1>
-              <p>First 5 Orders FREE Delivery • ₹599+ Orders FREE within 6 KM • 2–4 KM ₹15 • 4–6 KM ₹20</p>
-              <div class="fk-slide-btns">
-                <a href="#catalogSection" class="btn btn-fk-yellow">Shop Now →</a>
-                <button type="button" class="btn btn-outline-light" id="heroLiveGpsBtn">📍 Detect Live GPS</button>
+          <div class="fk-app-slide slide-festive-blue">
+            <div class="fk-app-slide-left">
+              <div class="fk-sale-badge-row">
+                <span class="fk-sale-tag">NAPNOW</span>
+                <span class="fk-sale-sub">CAMPIERGANJ</span>
+              </div>
+              <h1>Daily Groceries<br>Under ₹199</h1>
+              <p>30–60 Min Express • First 5 Orders FREE!</p>
+              <div class="fk-offer-strip-bar">
+                <span>⚡ ₹599+ FREE Delivery</span>
+                <span>•</span>
+                <span>8 AM – 9 PM</span>
               </div>
             </div>
-            <div class="fk-slide-visual">
-              <img src="assets/products/gr-atta.jpg" alt="Grocery Staples" />
-              <img src="assets/products/dy-milk.jpg" alt="Fresh Dairy" />
+            <div class="fk-scallop-cutout">
+              <img src="assets/products/gr-atta.jpg" alt="Grocery Essentials" />
             </div>
           </div>
 
-          <div class="fk-slide slide-green">
-            <div class="fk-slide-content">
-              <span class="fk-slide-kicker">🥬 MORNING HARVEST DEALS</span>
-              <h2>Farm Fresh Fruits, Vegetables &amp; Dairy</h2>
-              <p>Fresh Tomatoes, Red Onions, Apples, Bananas, Amul Milk &amp; Paneer delivered daily 8 AM – 9 PM.</p>
-              <div class="fk-slide-btns">
-                <button type="button" class="btn btn-fk-yellow" data-jump-cat="vegetables">Shop Fresh Produce →</button>
-                <button type="button" class="btn btn-outline-light" id="jumpDairyBtn">Browse Dairy</button>
+          <div class="fk-app-slide slide-festive-green">
+            <div class="fk-app-slide-left">
+              <div class="fk-sale-badge-row">
+                <span class="fk-sale-tag">FRESH</span>
+                <span class="fk-sale-sub">MORNING PICK</span>
+              </div>
+              <h2>Fresh Fruits &amp;<br>Farm Veggies</h2>
+              <p>Tomatoes, Onions, Apples, Amul Milk &amp; Paneer</p>
+              <div class="fk-offer-strip-bar">
+                <span>🥬 Handpicked Daily</span>
+                <span>•</span>
+                <span>Up to 25% OFF</span>
               </div>
             </div>
-            <div class="fk-slide-visual">
-              <img src="assets/products/vg-tomato.jpg" alt="Fresh Tomatoes" />
-              <img src="assets/products/fr-apple.jpg" alt="Fresh Apples" />
+            <div class="fk-scallop-cutout">
+              <img src="assets/products/vg-tomato.jpg" alt="Fresh Vegetables" />
             </div>
           </div>
 
-          <div class="fk-slide slide-dark">
-            <div class="fk-slide-content">
-              <span class="fk-slide-kicker">🎁 SMART DELIVERY &amp; SCHOOL NEEDS</span>
-              <h2>Free Delivery on Orders ₹599+</h2>
-              <p>Stock up on Stationery, Bakery, Snacks &amp; Pantry Essentials with Flipkart-style order sheet &amp; tracking.</p>
-              <div class="fk-slide-btns">
-                <button type="button" class="btn btn-fk-yellow" id="openZoneModalHero">📍 Set Delivery Zone</button>
-                <button type="button" class="btn btn-outline-light" data-jump-cat="stationery">Shop Stationery</button>
+          <div class="fk-app-slide slide-festive-dark">
+            <div class="fk-app-slide-left">
+              <div class="fk-sale-badge-row">
+                <span class="fk-sale-tag">LIVE GPS</span>
+                <span class="fk-sale-sub">SMART ZONES</span>
+              </div>
+              <h2>2–4 KM ₹15 •<br>4–6 KM ₹20</h2>
+              <p>Tap 📍 to detect live distance from Campierganj Hub</p>
+              <div class="fk-offer-strip-bar">
+                <span>📍 Auto GPS</span>
+                <span>•</span>
+                <span>Order Sheet Included</span>
               </div>
             </div>
-            <div class="fk-slide-visual">
-              <img src="assets/products/st-notebook.jpg" alt="Notebooks" />
-              <img src="assets/products/bk-muffin.jpg" alt="Bakery Muffins" />
+            <div class="fk-scallop-cutout">
+              <img src="assets/products/dy-milk.jpg" alt="Amul Dairy" />
             </div>
           </div>
         </div>
-
-        <button type="button" class="fk-car-arrow prev" id="fkPrevSlide" aria-label="Previous banner">‹</button>
-        <button type="button" class="fk-car-arrow next" id="fkNextSlide" aria-label="Next banner">›</button>
-        <div class="fk-car-dots" id="fkCarouselDots">
-          <button type="button" class="active" data-slide-to="0" aria-label="Slide 1"></button>
-          <button type="button" data-slide-to="1" aria-label="Slide 2"></button>
-          <button type="button" data-slide-to="2" aria-label="Slide 3"></button>
-        </div>
+      </div>
+      <div class="fk-pill-dots" id="fkCarouselDots">
+        <button type="button" class="active" data-slide-to="0" aria-label="Banner 1"></button>
+        <button type="button" data-slide-to="1" aria-label="Banner 2"></button>
+        <button type="button" data-slide-to="2" aria-label="Banner 3"></button>
       </div>
     </section>
 
-    <!-- Flipkart Shelf 1: Best of Daily Essentials -->
-    <section class="fk-shelf-section container" aria-label="Best of Daily Essentials">
-      <div class="fk-shelf-card">
-        <div class="fk-shelf-head">
-          <div>
-            <h2>🔥 Best of Daily Essentials</h2>
-            <p>Top rated grocery &amp; kitchen picks in Campierganj</p>
-          </div>
-          <button type="button" class="btn btn-fk-blue btn-sm" id="viewAllDealsBtn">VIEW ALL</button>
+    <!-- Crimson Red Swirl "Still looking for these?" Card (Exact Screenshot Match!) -->
+    <section class="container fk-red-shelf-sec" aria-label="Still looking for these">
+      <div class="fk-red-shelf-card">
+        <div class="fk-red-shelf-head">
+          <h2>Still looking for these?</h2>
+          <button type="button" class="fk-red-see-all" id="viewAllDealsBtn">All →</button>
         </div>
-        <div class="fk-shelf-row" id="dealsShelfRow"></div>
+        <div class="fk-red-shelf-row" id="dealsShelfRow"></div>
       </div>
     </section>
 
-    <!-- Flipkart Shelf 2: Fresh Fruits, Vegetables & Dairy -->
-    <section class="fk-shelf-section container" aria-label="Fresh Produce and Dairy">
-      <div class="fk-shelf-card">
-        <div class="fk-shelf-head">
-          <div>
-            <h2>🥬 Fresh Produce, Dairy &amp; Bakery</h2>
-            <p>Picked fresh every morning • 30–60 min delivery</p>
-          </div>
-          <button type="button" class="btn btn-fk-blue btn-sm" data-jump-cat="vegetables">VIEW ALL</button>
-        </div>
-        <div class="fk-shelf-row" id="freshShelfRow"></div>
+    <!-- "Suggested For You" Horizontal Strip -->
+    <section class="container fk-suggested-sec" aria-label="Suggested For You">
+      <div class="fk-sec-title-row">
+        <h2>Suggested For You</h2>
+        <button type="button" class="fk-sec-link" data-jump-cat="vegetables">Fresh Picks →</button>
       </div>
+      <div class="fk-suggested-row" id="freshShelfRow"></div>
     </section>
 
-    <!-- Flipkart Two-Column Storefront Layout (Left Sidebar Filters + Right Product Grid) -->
+    <!-- Full Filterable Catalogue (Flipkart Cards + Filters) -->
     <section class="fk-catalog-section container" id="catalogSection" aria-label="All Products">
       <div class="fk-catalog-layout">
-        <!-- Flipkart Left Filter Sidebar -->
         <aside class="fk-sidebar" aria-label="Filters">
           <div class="fk-sidebar-head">
             <h3>Filters</h3>
@@ -219,7 +211,6 @@
           </div>
         </aside>
 
-        <!-- Flipkart Right Results Column -->
         <div class="fk-results-col">
           <div class="fk-results-header">
             <div class="fk-results-title-row">
@@ -238,7 +229,6 @@
               </div>
             </div>
 
-            <!-- Flipkart Classic Sort Tabs -->
             <div class="fk-sort-tabs" id="fkSortTabs">
               <span class="fk-sort-label">Sort By</span>
               <button type="button" class="fk-sort-tab active" data-sort-val="featured">Popularity</button>
@@ -261,28 +251,63 @@
     </section>
   </main>
 
-  <!-- Mobile Sticky Bottom Cart Bar (sits above Flipkart bottom nav) -->
-  <div class="mobile-cart-bar no-print" id="mobileCartBar" hidden>
-    <div class="mobile-cart-summary">
-      <span class="mobile-cart-count" id="mobileCartCount">0 items</span>
-      <span class="mobile-cart-total" id="mobileCartTotal">₹0</span>
-    </div>
-    <button type="button" class="mobile-cart-cta" id="mobileCartBtn">View Cart &amp; Order →</button>
+  <!-- Floating Mini Live-Offer Card (Bottom-Right, Dismissible like Flipkart Screenshot!) -->
+  <div class="fk-floating-live-card no-print" id="floatingLiveCard">
+    <button type="button" class="fk-live-close" id="closeLiveFloatBtn" aria-label="Close live offer">✕</button>
+    <div class="fk-live-pill">● LIVE</div>
+    <button type="button" class="fk-live-body" id="openLiveDealBtn">
+      <strong>First 5 Orders</strong>
+      <span class="fk-live-big">FREE Delivery</span>
+      <small>₹599+ Free • Tap for Demo</small>
+    </button>
   </div>
 
-  <!-- Flipkart-Style Mobile Bottom Navigation Bar -->
-  <nav class="fk-bottom-nav no-print" id="fkBottomNav" aria-label="Mobile Navigation">
-    <button type="button" class="fk-bnav-btn active" data-bnav="home"><span>🏠</span><small>Home</small></button>
-    <button type="button" class="fk-bnav-btn" data-bnav="categories"><span>📂</span><small>Categories</small></button>
-    <button type="button" class="fk-bnav-btn" data-bnav="location"><span>📍</span><small>Location</small></button>
-    <button type="button" class="fk-bnav-btn" data-bnav="orders"><span>📦</span><small>Orders</small></button>
-    <button type="button" class="fk-bnav-btn" data-bnav="cart"><span>🛒</span><small>Cart</small></button>
-  </nav>
+  <!-- Flipkart Floating Pill Bottom Navigation Dock + Rainbow Starburst FAB -->
+  <div class="fk-dock-wrap no-print" id="fkBottomNav">
+    <nav class="fk-pill-dock" aria-label="Mobile Navigation">
+      <button type="button" class="fk-dock-btn active" data-bnav="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="fk-dock-btn" data-bnav="deals">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10 9 16 12 10 15 10 9" fill="currentColor"/></svg>
+        <span>Deals</span>
+      </button>
+      <button type="button" class="fk-dock-btn" data-bnav="categories">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Categories</span>
+      </button>
+      <button type="button" class="fk-dock-btn" data-bnav="orders">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Account</span>
+      </button>
+      <button type="button" class="fk-dock-btn" data-bnav="cart">
+        <span class="fk-dock-cart-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <em class="fk-dock-badge" id="dockCartBadge" hidden>0</em>
+        </span>
+        <span>Cart</span>
+      </button>
+    </nav>
+
+    <button type="button" class="fk-starburst-fab" id="fabQuickGpsBtn" aria-label="Live GPS and Quick Wishlist" title="Detect Live GPS">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <defs>
+          <linearGradient id="fkStarGrad" x1="0" y1="0" x2="24" y2="24">
+            <stop offset="0%" stop-color="#4F46E5"/>
+            <stop offset="50%" stop-color="#EC4899"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 2l2.2 6.8L21 7l-4.5 5 4.5 5-6.8-1.8L12 22l-2.2-6.8L3 17l4.5-5L3 7l6.8 1.8L12 2z" fill="url(#fkStarGrad)"/>
+      </svg>
+    </button>
+  </div>
 
   <!-- Backdrop -->
   <div class="drawer-backdrop no-print" id="backdrop" hidden></div>
 
-  <!-- Flipkart-Style Slide-Over Cart Drawer -->
+  <!-- Slide-Over Cart Drawer -->
   <aside class="cart-drawer no-print" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle" hidden>
     <div class="drawer-head fk-drawer-head">
       <div>
@@ -359,7 +384,7 @@
     </div>
   </aside>
 
-  <!-- Flipkart-Style 3-Step Checkout Sheet/Modal -->
+  <!-- Flipkart 3-Step Checkout Sheet/Modal -->
   <div class="modal no-print" id="flipkartCheckoutModal" role="dialog" aria-modal="true" aria-labelledby="fkModalTitle" hidden>
     <div class="modal-card modal-fk-card">
       <div class="fk-header">
@@ -576,7 +601,7 @@
     </div>
   </div>
 
-  <!-- Full Flipkart-Style Product Detail Modal -->
+  <!-- Full Flipkart Product Detail Modal -->
   <div class="modal no-print" id="productModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
     <div class="modal-card modal-fk-product-card">
       <button type="button" class="icon-close-btn modal-float-close" data-close-modal="productModal" aria-label="Close">✕</button>
@@ -634,7 +659,7 @@
     </div>
   </div>
 
-  <!-- Order Confirmation, Tracker & Printable Flipkart-Style Order Sheet Modal -->
+  <!-- Order Confirmation, Tracker & Printable Order Sheet Modal -->
   <div class="modal" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" hidden>
     <div class="modal-card modal-order-card">
       <div class="modal-head no-print">
@@ -737,18 +762,24 @@
     </div>
   </div>
 
-  <!-- Flipkart-Style My Orders Modal -->
+  <!-- Flipkart My Orders Modal -->
   <div class="modal no-print" id="myOrdersModal" role="dialog" aria-modal="true" aria-labelledby="myOrdersTitle" hidden>
     <div class="modal-card modal-order-card">
       <div class="modal-head">
         <div>
-          <span class="order-id-pill">MY ORDERS</span>
-          <h2 id="myOrdersTitle">Your NapNow Orders</h2>
+          <span class="order-id-pill">ACCOUNT &amp; ORDERS</span>
+          <h2 id="myOrdersTitle">My Orders &amp; Saved</h2>
           <p>Live tracking synced with NapNow Campierganj Dashboard</p>
         </div>
         <button type="button" class="icon-close-btn" data-close-modal="myOrdersModal" aria-label="Close">✕</button>
       </div>
-      <div class="modal-body" id="myOrdersList"></div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button type="button" class="btn btn-outline-dark btn-sm flex-1" id="openWishlistFromOrders">♡ View Wishlist</button>
+          <button type="button" class="btn btn-fk-blue btn-sm flex-1" id="openLocFromOrders">📍 Live GPS Location</button>
+        </div>
+        <div id="myOrdersList"></div>
+      </div>
     </div>
   </div>
 
